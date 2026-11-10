@@ -10,6 +10,12 @@ This document settles all three from published evidence, so the build starts wit
 constraints already priced in. It is deliberately scope-independent — these findings hold
 whichever deployment context we target.
 
+> **Partly superseded by [03 — Technical Stack](03-technical-stack.md).**
+> Everything below assumes **cloud** inference. Choosing a local, mobile-sized LLM overturns
+> rows 4, 5, 7 and 8 of the summary table — the cost structure and the capability wall — and
+> greatly reduces rows 9–11. Rows 1–3 survive and become the dominant cost instead.
+> Doc 03 carries the amended table. Read that first if you are making a build decision.
+
 ---
 
 ## Graphs
