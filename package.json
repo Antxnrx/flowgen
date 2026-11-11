@@ -8,7 +8,7 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "db:up": "docker compose -f db/docker-compose.yml up -d --wait",
@@ -17,6 +17,12 @@
     "db:verify": "db/verify.sh",
     "db:psql": "docker compose -f db/docker-compose.yml exec db psql -U flowgen -d flowgen",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test",
+    "table": "npm run table --workspace @flowgen/attach-core"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3"
   }
 }
