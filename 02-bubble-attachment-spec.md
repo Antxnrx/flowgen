@@ -351,7 +351,7 @@ Test 1 first. It can invalidate the entire auto-attach premise in an afternoon.
 | ~~Foreground-only~~ | **Resolved** by [03 — Technical Stack](03-technical-stack.md). Going native for on-device inference restores background location and a real pedometer, so the screen need not stay on. G1's step gate now uses `CMPedometer` / Android's step counter rather than hand-rolled accelerometer peak detection |
 | Who sets `R`? | Authors will inflate it to capture users, and G2 shows large `R` is also the only way to work in poor GPS. Radius is an incentive surface |
 | Altitude | Agents on different floors or terraces are indistinguishable; GPS altitude is far worse than horizontal |
-| Finding an unseen agent | `Pulling` needs an audible or visual cue, or attachment feels random |
+| ~~Finding an unseen agent~~ | **Resolved by [06](06-ambient-presence-and-earcons.md).** This row asked for "an audible or visual cue, or attachment feels random" — the earcon is exactly that cue, and it lands in the `Pulling` band by construction: 0.35 containment is below the 0.90 attach threshold, so the chime arrives while the bubble is still stretching. Written before 06 existed and left open by oversight once it did |
 
 ---
 

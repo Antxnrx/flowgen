@@ -61,11 +61,13 @@ flowchart TD
 | 05 | [Data model and contracts](05-data-model-and-contracts.md) | Schemas, agent bundle, pool envelope, coordinate provenance | **Contract proposal. Phase 1 is implementable from it** |
 | 06 | [Ambient presence and earcons](06-ambient-presence-and-earcons.md) | How a user with a dark screen learns an agent is near | Specified; one delivery-path test outstanding |
 | 07 | [Audio path and voice loop](07-audio-path-and-voice-loop.md) | Bluetooth profile, microphone, talk button, turn lifecycle, recovery | Transport settled; the two Voxora legs marked open |
+| 08 | [Work tracking and agent conventions](08-work-tracking-and-agent-conventions.md) | How two AI agents record progress so two absent humans can read it | **Process, not product.** Both agents must read it before writing a ticket |
 
 **Read order:** 01 for the commercial and legal frame, 03 for what the on-device decision
 changes about it, 04 for what the venue-session flow changes about both, then 02 for the
 interaction mechanics. For building: **05, then 06, then 07** — 05 is the schema everything
-writes into, and 07 depends on 06's threshold.
+writes into, and 07 depends on 06's threshold. **08 is read once, before touching the board,
+and is the only document that is not about the product.**
 
 **Biggest single unknown:** whether **Voxora runs on-device or calls a server.** If it is
 server-side it contradicts doc 03's entire premise, and these venues have patchy signal. Doc 04
