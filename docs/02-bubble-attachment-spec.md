@@ -14,6 +14,14 @@ published GPS behaviour, and records the one place where the original model is i
 Scope: sparse outdoor placement, consumer open world, GPS only.
 Status: **design, unimplemented.** Values marked **(tune)** are hypotheses, not results.
 
+> **Improved, not contradicted, by [04 — Venue Sessions and Identity](04-venue-sessions-and-identity.md).**
+> Everything below assumes open world: crowd-placed agents, a server-side nearest-agent query,
+> and σ estimated from scatter alone. Inside a bounded venue the user scans a QR at a
+> **surveyed** entrance (a fix with σ ≈ 0, which `sigmaFrom` can anchor to), the whole agent
+> set arrives in the downloaded bundle so there is no server query, and agent positions are
+> surveyed by the venue rather than crowd-placed. See doc 04 G6. The algorithm is unchanged;
+> its inputs get better.
+
 ---
 
 ## Graphs
@@ -254,6 +262,12 @@ Talk-time resolution cannot recover information the sensors never captured. Pile
 prevented when an agent is *placed*: enforce minimum spacing between agents from different
 authors **(tune)**, and treat a dense cluster at one coordinate as a moderation signal. This
 is a platform-governance problem wearing a positioning costume.
+
+**Inside a venue this problem mostly dissolves.** Per [04](04-venue-sessions-and-identity.md),
+a venue authors its own agent set against its own floor plan, so spacing is decided by someone
+with a commercial interest in the thing working. The paragraph above remains the answer for
+open-world placement; venues get it for free. Keep both paths, and expect the picker to be the
+common case outdoors and the exception inside a venue.
 
 ---
 

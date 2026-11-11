@@ -155,7 +155,8 @@ and newer, so a large share of your likely early users need no model download at
 | iOS inference | Apple Foundation Models (3B) | Zero download, zero cost, OS-managed thermals, offline |
 | Android inference | Gemini Nano via AICore, else Gemma 3n E2B | System model where present; 2 GB bundle only as fallback |
 | STT | Gemma 3n native audio input, else Whisper via whisper.cpp | 3n is multimodal — collapses STT and LLM into one loaded model |
-| TTS | Piper on-device; Cartesia when online | **Measure first.** Quality/latency unresolved per G4 |
+| TTS | Piper on-device; Cartesia when online | **Measure first.** Quality/latency unresolved per G4. Add **Voxtral TTS** (4.1B open weight, ~2.5 GB at 4-bit) to the bake-off — see [04](04-venue-sessions-and-identity.md) |
+| Audio transport | **LE Audio / LC3 earpiece required** | Classic Bluetooth HFP adds 150–250 ms — the whole conversational budget — and wrecks barge-in. [04](04-venue-sessions-and-identity.md) G3 |
 | Attach logic | `attach-core`, pure TS, zero deps | Unchanged from doc 02; replayable in the simulator |
 | Position | Native background location + **real pedometer** | `CMPedometer` / Android step counter replaces hand-rolled detection |
 | Map | MapLibre Native, offline regions | Trails need pre-downloaded tiles |
@@ -225,6 +226,16 @@ already guaranteed.
 
 This is a real narrowing of the original vision: agents hand off *topics*, not language.
 
+> **Strengthened by [04 — Venue Sessions and Identity](04-venue-sessions-and-identity.md).**
+> With a **personal agent** in the design, this schema no longer has to be negotiated between
+> two untrusted parties. The personal agent is user-owned and on-device, so it becomes the
+> sole writer to the pool; venue agents never read it, they receive a projection the personal
+> agent builds. A venue agent that wants something remembered submits a structured intent the
+> personal agent may refuse. Better boundary, one place to spend the security budget.
+>
+> The offsetting cost: doc 01 relied on the pool **evaporating** to contain poisoning. A pool
+> that persists across venues does not evaporate, so the gate above is now load-bearing.
+
 ### Thermal shapes the product, not just the code
 
 A 44% throughput collapse within minutes means inference budget is a product constraint. Three
@@ -250,11 +261,12 @@ tuned against the field rather than guessed.
 
 | Question | Why unresolved |
 |---|---|
-| On-device TTS latency on target hardware | Sources differ by 20×. Needs measurement, per G4 |
-| Does Gemma 3n audio input beat Whisper for STT? | Multimodal path would save memory and a model load; unverified |
+| On-device TTS latency on target hardware | Sources differ by 20×. Needs measurement, per G4. Candidates: Piper, Kokoro, Voxtral TTS |
+| Does Gemma 3n audio input beat Whisper for STT? | Multimodal path would save memory and a model load; unverified. Note [04](04-venue-sessions-and-identity.md) G3: a headset mic degrades recognition versus the built-in one, so benchmark over the real audio path |
 | Sustained thermal budget for a 2-hour walk | No published figure matches this workload stack |
-| Android device floor | Indian mid-range commonly ships 4–6 GB RAM; 2 GB model plus app is marginal |
-| Outdoor audio: wind, traffic, crowds | Flagged in doc 01 review, still unresearched. Affects VAD and barge-in |
+| Android device floor | Indian mid-range commonly ships 4–6 GB RAM; 2 GB model plus app is marginal. LE Audio support is now a second floor to check |
+| Outdoor audio: wind, traffic, crowds | Still unresearched, and [04](04-venue-sessions-and-identity.md) G3 makes it **harder**: a Bluetooth link is the worst case for echo cancellation, because speaker-to-mic delay is long and moving. Affects VAD and barge-in |
+| Does the personal agent need its own model? | It is the trust boundary per [04](04-venue-sessions-and-identity.md), so it may deserve a larger or differently aligned model. G2's thermal ceiling may not permit two |
 
 ---
 

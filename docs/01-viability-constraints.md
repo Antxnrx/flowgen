@@ -15,6 +15,13 @@ whichever deployment context we target.
 > rows 4, 5, 7 and 8 of the summary table — the cost structure and the capability wall — and
 > greatly reduces rows 9–11. Rows 1–3 survive and become the dominant cost instead.
 > Doc 03 carries the amended table. Read that first if you are making a build decision.
+>
+> **Row 9 and the memory section are further revised by
+> [04 — Venue Sessions and Identity](04-venue-sessions-and-identity.md).**
+> A QR scan at a venue entrance creates the onboarding moment this document said did not
+> exist, which makes accounts lawful. It also means Rule 8(3)'s one-year **minimum** log
+> retention now applies — so "keep nothing" below is not the compliant answer, it is the
+> non-compliant one.
 
 ---
 
@@ -99,7 +106,7 @@ motivated the whole project.
 | 6 | Visitors do pay, and payers engage more | $6–8 guides at 25–35% take rate | Visitor-paid is evidenced, not speculative |
 | 7 | iOS has no Web Bluetooth, in any version | WebKit gap, inherited by all iOS browsers | Beacons impossible from web ⇒ GPS-only ⇒ outdoor-first |
 | 8 | iOS suspends web apps in the background | No background geolocation or sync | Foreground-only; screen-on is a product constraint, not a bug |
-| 9 | Under-18s need verifiable parental consent | DPDP Rules 2025, Digital Locker / verified ID | An open walk-up agent cannot age-gate ⇒ no accounts in v1 |
+| 9 | Under-18s need verifiable parental consent | DPDP Rules 2025, Digital Locker / verified ID | ~~An open walk-up agent cannot age-gate ⇒ no accounts in v1~~ **Resolved by [04](04-venue-sessions-and-identity.md):** the QR scan at a venue entrance *is* the age gate. Accounts are lawful via a DigiLocker token. Rule 10 commences 13 May 2027 |
 | 10 | Profiling and ad-targeting children is banned outright | DPDP Rules 2025 | No behavioural profiling anywhere in the product |
 | 11 | Penalties reach ₹200 crore; deadline 14 May 2027 | DPDP Rules 2025 | Compliance is a launch gate, not a later milestone |
 
@@ -154,14 +161,26 @@ One useful side effect: a private per-visit pool contains the memory-poisoning r
 in the earlier session. An attacker who poisons their own pool mostly harms their own
 session, and the pool evaporates at the end of the visit.
 
+> **Revised by [04 — Venue Sessions and Identity](04-venue-sessions-and-identity.md).**
+> Two of the three steps above no longer hold. The venue-entrance QR scan creates a moment
+> *before the first word* at which age can be screened, so accounts are lawful. And DPDP
+> Rule 8(3) requires a minimum of **one year** of retained processing logs, so the compliant
+> design is "erase content on purpose-fulfilment, retain contentless logs" — not "keep
+> nothing". Doc 04 G4 carries the three-tier model that satisfies both.
+>
+> What survives: no profiling, no raw-audio retention, and the warning in this paragraph —
+> a pool that persists across venues loses the containment that evaporation gave it, which
+> doc 04 treats as a cost of the new design rather than a solved problem.
+
 ---
 
 ## Open questions
 
 | Question | Why it is still open | Who decides |
 | --- | --- | --- |
-| Is screen-on tolerable, or does this force a native shell? | Needs a real battery and usability test, not a document | Test, then Anton |
+| ~~Is screen-on tolerable, or does this force a native shell?~~ | **Resolved** by [03](03-technical-stack.md): native is forced by on-device inference, which restores background location. [04](04-venue-sessions-and-identity.md) goes further — an earpiece plus a dark screen is now the primary interaction | Settled |
 | What price survives a free aggregator comp? | No evidence found for willingness-to-pay against a free alternative | Needs user research |
+| Does a venue-issued earpiece recover the 35–50% band in G1? | G1's best number is for venue-issued handsets. [04](04-venue-sessions-and-identity.md) argues the spec's "earheld device" may be exactly that — but it adds a hardware-logistics business these economics never modelled | **Anton** |
 
 ---
 
