@@ -26,7 +26,7 @@ Two things follow, and they are the whole substance of this document:
    recording. The fix is a mandatory description template — not for tidiness, but because a
    human skimming twelve tickets needs the same five facts in the same five places.
 2. **An agent must not be able to report completion of something it cannot verify.**
-   This project's [README](README.md) carries a health warning: *no number in these
+   This project's [README](../README.md) carries a health warning: *no number in these
    documents has been measured on real hardware.* A board where an agent closes a
    measurement ticket because it read a benchmark blog is worse than no board, because it
    converts an unknown into a false known. The template makes the distinction structural
@@ -352,7 +352,7 @@ by hand because "owned by a build ticket" is a judgement, not a field.
 
 ### What this deliberately does not do
 
-Consistent with the scope rule in [README](README.md) — *prepare only as far as clarity
+Consistent with the scope rule in [README](../README.md) — *prepare only as far as clarity
 exists* — the following are **out of scope and should not be added**:
 
 | Not doing | Why |
@@ -407,9 +407,9 @@ numbers is the exact failure the `## Measured` rule exists to prevent elsewhere.
   the progress via jira board itself."* The requirement this document implements.
 - Anton, 2026-11-11: the three build phases, and *"prepare the other docs till where we
   have clear idea about"* — the scope rule applied in §What this deliberately does not do.
-- [README](README.md) §Health warning — no number measured on real hardware. The premise of
+- [README](../README.md) §Health warning — no number measured on real hardware. The premise of
   the `## Measured` field.
-- [README](README.md) §cheap to settle — the four items that became epic `P0`.
+- [README](../README.md) §cheap to settle — the four items that became epic `P0`.
 - Open Questions tables, docs [01](01-viability-constraints.md) through
   [07](07-audio-path-and-voice-loop.md) — 33 live rows, 26 distinct questions, 17 of which
   land in epic `OQ` once the owned ones are subtracted.

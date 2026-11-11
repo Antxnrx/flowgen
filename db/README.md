@@ -1,9 +1,9 @@
 # Database — phase 1
 
 The six tables the simulator writes into. Spec is
-[05-data-model-and-contracts.md](../05-data-model-and-contracts.md) §Tables, with
-`earcon_event` from [06](../06-ambient-presence-and-earcons.md) §Schema addition and
-`agent_bubble`'s defaults from [02](../02-bubble-attachment-spec.md) §Parameters.
+[05-data-model-and-contracts.md](../docs/05-data-model-and-contracts.md) §Tables, with
+`earcon_event` from [06](../docs/06-ambient-presence-and-earcons.md) §Schema addition and
+`agent_bubble`'s defaults from [02](../docs/02-bubble-attachment-spec.md) §Parameters.
 
 ## Running it
 

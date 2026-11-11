@@ -425,6 +425,6 @@ way `FG-34` just was.
 - [08 §Epics](08-work-tracking-and-agent-conventions.md),
   [08 §Labels](08-work-tracking-and-agent-conventions.md) — the structure this document adds
   one label to and otherwise leaves alone.
-- [README §Health warning](README.md) — the four cheap settlements that became four of M0's
+- [README §Health warning](../README.md) — the four cheap settlements that became four of M0's
   six gates.
 - Jira `FG` board on `flowgents.atlassian.net`, read 2026-11-12 — ticket keys as cited.

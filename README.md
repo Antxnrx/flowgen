@@ -54,15 +54,15 @@ flowchart TD
 
 | # | Document | Decision it serves | Status |
 | --- | --- | --- | --- |
-| 01 | [Viability constraints](01-viability-constraints.md) | Who pays, native vs web, what we may remember | Researched; **partly superseded by 03 and 04** |
-| 02 | [Bubble attachment spec](02-bubble-attachment-spec.md) | When an agent attaches, holds, and releases | Design, unimplemented, untested |
-| 03 | [Technical stack](03-technical-stack.md) | On-device inference, native app, hybrid routing | Recommendation, nothing built |
-| 04 | [Venue sessions and identity](04-venue-sessions-and-identity.md) | Entry gate, personal agent, identity, retention, venue onboarding | Reconciliation; 4 questions settled 2026-11-11 |
-| 05 | [Data model and contracts](05-data-model-and-contracts.md) | Schemas, agent bundle, pool envelope, coordinate provenance | **Contract proposal. Phase 1 is implementable from it** |
-| 06 | [Ambient presence and earcons](06-ambient-presence-and-earcons.md) | How a user with a dark screen learns an agent is near | Specified; one delivery-path test outstanding |
-| 07 | [Audio path and voice loop](07-audio-path-and-voice-loop.md) | Bluetooth profile, microphone, talk button, turn lifecycle, recovery | Transport settled; the two Voxora legs marked open |
-| 08 | [Work tracking and agent conventions](08-work-tracking-and-agent-conventions.md) | How two AI agents record progress so two absent humans can read it | **Process, not product.** Both agents must read it before writing a ticket |
-| 09 | [v1 milestones](09-v1-milestones.md) | What v1 is, in what order it gets built, and how each stage proves itself | **The plan.** Seven milestones, two parallel tracks, one merge point |
+| 01 | [Viability constraints](docs/01-viability-constraints.md) | Who pays, native vs web, what we may remember | Researched; **partly superseded by 03 and 04** |
+| 02 | [Bubble attachment spec](docs/02-bubble-attachment-spec.md) | When an agent attaches, holds, and releases | Design, unimplemented, untested |
+| 03 | [Technical stack](docs/03-technical-stack.md) | On-device inference, native app, hybrid routing | Recommendation, nothing built |
+| 04 | [Venue sessions and identity](docs/04-venue-sessions-and-identity.md) | Entry gate, personal agent, identity, retention, venue onboarding | Reconciliation; 4 questions settled 2026-11-11 |
+| 05 | [Data model and contracts](docs/05-data-model-and-contracts.md) | Schemas, agent bundle, pool envelope, coordinate provenance | **Contract proposal. Phase 1 is implementable from it** |
+| 06 | [Ambient presence and earcons](docs/06-ambient-presence-and-earcons.md) | How a user with a dark screen learns an agent is near | Specified; one delivery-path test outstanding |
+| 07 | [Audio path and voice loop](docs/07-audio-path-and-voice-loop.md) | Bluetooth profile, microphone, talk button, turn lifecycle, recovery | Transport settled; the two Voxora legs marked open |
+| 08 | [Work tracking and agent conventions](docs/08-work-tracking-and-agent-conventions.md) | How two AI agents record progress so two absent humans can read it | **Process, not product.** Both agents must read it before writing a ticket |
+| 09 | [v1 milestones](docs/09-v1-milestones.md) | What v1 is, in what order it gets built, and how each stage proves itself | **The plan.** Seven milestones, two parallel tracks, one merge point |
 
 **Read order:** 01 for the commercial and legal frame, 03 for what the on-device decision
 changes about it, 04 for what the venue-session flow changes about both, then 02 for the
@@ -109,7 +109,7 @@ No number in these documents has been measured on real hardware yet. Values mark
 §8 lists the falsification tests, in the order that kills the project fastest.
 
 Six things are cheap to settle and currently block more than their cost. They are milestone
-**M0** in [09](09-v1-milestones.md), which is the authoritative list — this table is a summary:
+**M0** in [09](docs/09-v1-milestones.md), which is the authoritative list — this table is a summary:
 
 | Test | Unblocks | Effort |
 | --- | --- | --- |
@@ -123,4 +123,4 @@ Six things are cheap to settle and currently block more than their cost. They ar
 The first and fifth rows are new as of 2026-11-12. Laying the work out as a sequence showed
 that the **cheapest kill test in the project was scheduled last**, and that one question
 filed as backlog was in fact gating the most expensive milestone. See
-[09 §The gate that is missing](09-v1-milestones.md) and [09 §Why FG-34 is a gate](09-v1-milestones.md).
+[09 §The gate that is missing](docs/09-v1-milestones.md) and [09 §Why FG-34 is a gate](docs/09-v1-milestones.md).

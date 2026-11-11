@@ -1,8 +1,8 @@
 -- 001_phase1.up.sql — the phase-1 tables
 --
--- Spec: 05-data-model-and-contracts.md §Tables, §Phase 1 is implementable from here
---       06-ambient-presence-and-earcons.md §Schema addition  (earcon_event)
---       02-bubble-attachment-spec.md §Parameters             (agent_bubble defaults)
+-- Spec: docs/05-data-model-and-contracts.md §Tables, §Phase 1 is implementable from here
+--       docs/06-ambient-presence-and-earcons.md §Schema addition  (earcon_event)
+--       docs/02-bubble-attachment-spec.md §Parameters             (agent_bubble defaults)
 --
 -- The rule this migration enforces, from FG-14: phase 1 writes REAL rows into the REAL
 -- tables. Later phases' columns are nullable rather than absent. `fix.source` carries
@@ -15,9 +15,10 @@
 --      phase 1, and earcon_event FKs to session, so session is not optional.
 --   2. agent.venue_id drops its foreign key. `venue` is a phase-3 table, so doc 05's
 --      `references venue(id)` makes this migration unrunnable as published.
---   3. agent_bubble gains four columns. Doc 05 ships eight; FG-14 asks for doc 02's
---      eleven tunables. The missing ones are read as hard-coded constants in doc 02's
---      reference implementation, which defeats the table's stated purpose.
+--   3. agent_bubble gains five columns. Doc 05 ships eight; FG-14 asks for doc 02's
+--      eleven tunables. Four of the five are read as hard-coded constants in doc 02's
+--      reference implementation, which defeats the table's stated purpose; the fifth,
+--      notify_threshold, comes from doc 06 because sweeping it is FG-33's whole job.
 
 begin;
 

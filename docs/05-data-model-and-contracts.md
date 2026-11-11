@@ -134,9 +134,9 @@ what makes the simulator worth building rather than a throwaway.
 > optional: `earcon_event.session_id references session(id)`, so the five-table version
 > does not run. The error entered when doc 06 added `earcon_event` and this sentence was
 > never updated — `FG-14` then inherited it in both its title and its Done-when list.
-> **The authoritative schema is now [`db/001_phase1.up.sql`](db/001_phase1.up.sql)**, which
+> **The authoritative schema is now [`db/001_phase1.up.sql`](../db/001_phase1.up.sql)**, which
 > has been applied and reversed against PostGIS. The SQL below is kept as the published
-> shape; [`db/README.md`](db/README.md) §Deviations lists the five places it differs and why.
+> shape; [`db/README.md`](../db/README.md) §Deviations lists the five places it differs and why.
 
 ```sql
 create table agent (
