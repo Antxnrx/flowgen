@@ -206,6 +206,7 @@ for.
 | `needs:` | `human` `device` `network` | `needs:human` = an agent physically cannot do this (field test, purchase, App Store, legal) |
 | `risk:high` | — | Can invalidate a document if it goes the wrong way. Currently: Voxora's architecture, TTS latency |
 | `blocks:` | `phase2` `phase3` | Makes the gate visible on a flat board |
+| `ms:` | `0`…`6` | **Added 2026-11-12 by [09](09-v1-milestones.md).** The epic says which phase a ticket belongs to; `ms:` says when it happens. They disagree in exactly one place, recorded in 09 §How this maps onto the board |
 
 ### The mandatory description template
 

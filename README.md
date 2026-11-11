@@ -62,12 +62,14 @@ flowchart TD
 | 06 | [Ambient presence and earcons](06-ambient-presence-and-earcons.md) | How a user with a dark screen learns an agent is near | Specified; one delivery-path test outstanding |
 | 07 | [Audio path and voice loop](07-audio-path-and-voice-loop.md) | Bluetooth profile, microphone, talk button, turn lifecycle, recovery | Transport settled; the two Voxora legs marked open |
 | 08 | [Work tracking and agent conventions](08-work-tracking-and-agent-conventions.md) | How two AI agents record progress so two absent humans can read it | **Process, not product.** Both agents must read it before writing a ticket |
+| 09 | [v1 milestones](09-v1-milestones.md) | What v1 is, in what order it gets built, and how each stage proves itself | **The plan.** Seven milestones, two parallel tracks, one merge point |
 
 **Read order:** 01 for the commercial and legal frame, 03 for what the on-device decision
 changes about it, 04 for what the venue-session flow changes about both, then 02 for the
 interaction mechanics. For building: **05, then 06, then 07** — 05 is the schema everything
 writes into, and 07 depends on 06's threshold. **08 is read once, before touching the board,
-and is the only document that is not about the product.**
+and is the only document that is not about the product. 09 is read before picking up any
+ticket** — it says which of these documents you are currently allowed to build against.
 
 **Biggest single unknown:** whether **Voxora runs on-device or calls a server.** If it is
 server-side it contradicts doc 03's entire premise, and these venues have patchy signal. Doc 04
@@ -106,11 +108,19 @@ No number in these documents has been measured on real hardware yet. Values mark
 **(tune)** are starting hypotheses derived from published figures, not results. Document 02
 §8 lists the falsification tests, in the order that kills the project fastest.
 
-Four things are cheap to settle and currently block more than their cost:
+Six things are cheap to settle and currently block more than their cost. They are milestone
+**M0** in [09](09-v1-milestones.md), which is the authoritative list — this table is a summary:
 
 | Test | Unblocks | Effort |
 | --- | --- | --- |
+| **GPS σ standing still, in three ordinary environments** | Whether auto-attach exists at all — 02 §Falsification test 1, `R ≥ 2.15σ` | **An afternoon, and no code** |
 | On-device TTS time-to-first-audio on target hardware | The largest risk in the project — 03 G4, 07 G1 | A day |
 | Earbud mic over HFP vs phone built-in mic, outdoors, scored | The weakest link in the voice loop — 07 §The remaining hole | An afternoon |
 | A2DP ⇄ HFP route-switch duration, and whether it clicks | Path C vs path B — 07 §Anchoring the route switch | An afternoon |
+| **Does Voxora run on-device or call a server?** | Doc 03's entire premise, and the shape of the turn — 04 §Voxora | A conversation |
 | **Pick the Android device floor** | Three separate decisions now wait on it: model fit (03), Doze behaviour (06), STT (07) | A decision, not a test |
+
+The first and fifth rows are new as of 2026-11-12. Laying the work out as a sequence showed
+that the **cheapest kill test in the project was scheduled last**, and that one question
+filed as backlog was in fact gating the most expensive milestone. See
+[09 §The gate that is missing](09-v1-milestones.md) and [09 §Why FG-34 is a gate](09-v1-milestones.md).
