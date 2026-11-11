@@ -33,8 +33,7 @@ what lets phase 2 answer the SQLite question without rewriting any of it.
 ## Deviations from doc 05's published SQL
 
 All three are deliberate. **They need writing back into doc 05** — until that happens this
-file and the migration are the truth and doc 05 is stale, which is the drift doc 08
-§Invariant A exists to catch.
+file and the migration are the truth and doc 05 is stale.
 
 | # | Deviation | Why |
 | --- | --- | --- |
