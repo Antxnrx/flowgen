@@ -12,7 +12,16 @@ actually permit, what Indian law allows us to remember, and how attachment works
 only position signal is a noisy phone GPS.
 
 Every document here follows the same shape: **motive → supporting graphs → summary table →
-detail → sources.**
+detail → open questions → sources.**
+
+Documents 01–04 settle *what FlowGen is*. Documents 05–07 are **buildable specifications**,
+scoped to the three phases the build will actually follow:
+
+1. A bubble simulator against a virtual box containing an agent.
+2. Actually talking to an agent.
+3. One agent in a real geographical area, observed in the field.
+
+Nothing beyond phase 3 is specified, on purpose. Writing it now would be inventing requirements.
 
 ## Document map
 
@@ -29,6 +38,15 @@ flowchart TD
     G -.->|"resolves row 9, revises retention"| A
     G -.->|"improves sigma and placement"| C
     G -.->|"moves the trust boundary"| E
+    I["05 - Data model and contracts"] --> J["Decides: schemas, bundle format, coordinate provenance"]
+    K["06 - Ambient presence and earcons"] --> L["Decides: how the user knows an agent is there"]
+    M["07 - Audio path and voice loop"] --> N["Decides: profile, mic, button, turn, recovery"]
+    C --> I
+    C --> K
+    K --> M
+    M -.->|"resolves the A2DP contradiction"| G
+    M -.->|"revises STT, closes the AEC risk"| E
+    K -.->|"adds earcon_event"| I
 ```
 
 ## Documents
@@ -39,14 +57,24 @@ flowchart TD
 | 02 | [Bubble attachment spec](02-bubble-attachment-spec.md) | When an agent attaches, holds, and releases | Design, unimplemented, untested |
 | 03 | [Technical stack](03-technical-stack.md) | On-device inference, native app, hybrid routing | Recommendation, nothing built |
 | 04 | [Venue sessions and identity](04-venue-sessions-and-identity.md) | Entry gate, personal agent, identity, retention, venue onboarding | Reconciliation; 4 questions settled 2026-11-11 |
+| 05 | [Data model and contracts](05-data-model-and-contracts.md) | Schemas, agent bundle, pool envelope, coordinate provenance | **Contract proposal. Phase 1 is implementable from it** |
+| 06 | [Ambient presence and earcons](06-ambient-presence-and-earcons.md) | How a user with a dark screen learns an agent is near | Specified; one delivery-path test outstanding |
+| 07 | [Audio path and voice loop](07-audio-path-and-voice-loop.md) | Bluetooth profile, microphone, talk button, turn lifecycle, recovery | Transport settled; the two Voxora legs marked open |
 
 **Read order:** 01 for the commercial and legal frame, 03 for what the on-device decision
 changes about it, 04 for what the venue-session flow changes about both, then 02 for the
-interaction mechanics.
+interaction mechanics. For building: **05, then 06, then 07** — 05 is the schema everything
+writes into, and 07 depends on 06's threshold.
 
 **Biggest single unknown:** whether **Voxora runs on-device or calls a server.** If it is
 server-side it contradicts doc 03's entire premise, and these venues have patchy signal. Doc 04
-§Voxora lists the six properties that need writing down.
+§Voxora lists the six properties that need writing down. Doc 07 was written so that the answer
+cannot invalidate the audio transport either way.
+
+**Biggest unmeasured risk:** **on-device TTS latency.** Published figures differ by ~20×, and
+doc 07 G1 shows speech synthesis owning roughly half the pessimistic spread of an entire
+conversational turn — more than every other leg combined, including the Bluetooth link three
+documents worried about.
 
 ## Scope as of 2026-11-11
 
@@ -59,15 +87,27 @@ server-side it contradicts doc 03's entire premise, and these venues have patchy
 | Platform | **Native app** (React Native + Expo), forced by on-device inference |
 | Inference | **On-device, tiered.** OS-supplied models where available, bundled Gemma 3n as fallback, cloud only as escalation |
 | Voice loop | **Voxora**, our own in-house agent. Six of its properties are still undocumented |
-| Audio | **Our own LE Audio / LC3 earpiece.** We own the hardware, so 20–30 ms is a spec, not a lottery |
-| Positioning | Phone GPS, σ anchored at the surveyed QR. BLE available via native but unused in v1 |
-| Identity | One account per verified phone in v1. **One human = one account is real and intended via UID Token, deferred past v1** — so nothing may depend on uniqueness yet, and accounts must never be keyed on phone number |
+| Audio hardware | **Any earpiece the user already owns. No FlowGen hardware.** Classic Bluetooth is the compatibility floor |
+| Audio path | **A2DP output, half-duplex, no echo canceller.** Tap-to-talk via the media remote; barge-in is tap-to-interrupt |
+| Exclusive tiers | **AirPods** — head-tracked spatial audio, so the agent sounds like it comes from its anchor. **Ray-Ban Meta** — 5-mic array, the real answer to outdoor capture |
+| Presence cue | **A soft earcon** when containment ≥ 0.35, budgeted to ~5 per visit. Same threshold preheats the models |
+| Positioning | Phone GPS, σ anchored at the surveyed QR. **We survey agent coordinates ourselves** — never sourced from Google Maps. BLE available via native but unused in v1 |
+| Identity | One account per verified phone in v1. **One human = one account is real and intended, but off the roadmap** — so nothing may depend on uniqueness, and accounts must never be keyed on phone number |
 | Memory | Three tiers: session (visit, on-device), visit history (structured, user-deletable), processing logs (server, contentless, ≥1 year per DPDP Rule 8(3)) |
 | Agent model | A venue agent is a **signed content bundle**, not a deployed service. One local model interprets it |
-| Explicitly out of scope for v1 | Roofed/indoor venues, beacon positioning, open chat transcripts, Aadhaar-based uniqueness |
+| Explicitly out of scope for v1 | Roofed/indoor venues, beacon positioning, open chat transcripts, Aadhaar-based uniqueness, FlowGen-built hardware, open-mic voice activity detection as the turn trigger |
 
 ## Health warning
 
 No number in these documents has been measured on real hardware yet. Values marked
 **(tune)** are starting hypotheses derived from published figures, not results. Document 02
 §8 lists the falsification tests, in the order that kills the project fastest.
+
+Four things are cheap to settle and currently block more than their cost:
+
+| Test | Unblocks | Effort |
+| --- | --- | --- |
+| On-device TTS time-to-first-audio on target hardware | The largest risk in the project — 03 G4, 07 G1 | A day |
+| Earbud mic over HFP vs phone built-in mic, outdoors, scored | The weakest link in the voice loop — 07 §The remaining hole | An afternoon |
+| A2DP ⇄ HFP route-switch duration, and whether it clicks | Path C vs path B — 07 §Anchoring the route switch | An afternoon |
+| **Pick the Android device floor** | Three separate decisions now wait on it: model fit (03), Doze behaviour (06), STT (07) | A decision, not a test |

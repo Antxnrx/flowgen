@@ -51,6 +51,10 @@ document**. Rule 10 commences 13 May 2027.
 
 ### G2 — One human = one account: phones cannot do it, UID tokens can
 
+> **Deprioritised 2026-11-11 ("don't worry about UIDAI").** Kept because the research is correct
+> and hard to re-derive, and because it sets **one design rule that must be obeyed in v1** — see
+> §One human. Everything else here is for whenever uniqueness comes back on the roadmap.
+
 The requirement is Sybil resistance. Phone-number verification does not deliver it.
 
 ```
@@ -127,7 +131,14 @@ built-in one. Echo cancellation is hardest on exactly this link, because speaker
 is long and moving — which is barge-in, the feature the whole conversational feel depends on.
 
 LE Audio with LC3 inverts all three: 20–30 ms, super-wideband voice over HFP 1.9, one codec for
-both profiles. **This is a device requirement, not a preference.**
+both profiles.
+
+> **Amended 2026-11-11.** An earlier draft made LE Audio a hard device requirement, on the
+> assumption we would ship the hardware. We will not — the user brings any earpiece. So the
+> classic-Bluetooth bar above is not an edge case to exclude, it is the **compatibility floor
+> we must work inside.** That is a software problem now, and
+> [07 — Audio Path and Voice Loop](07-audio-path-and-voice-loop.md) solves it with tap-to-talk
+> rather than an open mic. LC3 becomes an *optimisation* we detect and exploit, not a gate.
 
 ### G4 — Three memory tiers, three different lifetimes
 
@@ -214,7 +225,7 @@ commercial interest in it working. That is a materially easier problem.
 | --- | --- | --- | --- |
 | No accounts in v1 | 01 row 9 | **Resolved** | Entry gate creates the age-screening moment. Accounts lawful via DigiLocker token |
 | Per-visit ephemeral memory, keep nothing | 01 §DPDP | **Reopened** | Rule 8(3) mandates ≥1 year of contentless logs. Three tiers, G4 |
-| Download friction is the dominant cost | 01 rows 1–3, 03 | **Confirmed and softened** | QR at the gate is the lowest-friction install prompt there is. Venue-issued earpiece recovers the 35–50% handset-guide adoption band |
+| Download friction is the dominant cost | 01 rows 1–3, 03 | **Confirmed and softened** | QR at the gate is the lowest-friction install prompt there is. Bring-your-own earpiece keeps it that way — no device purchase standing in front of a product nobody has tried |
 | Open world, emergent density | 02 §Resolving | **Narrowed** | Venue-bounded, surveyed, designed density. Picker becomes the exception again |
 | GPS-only, outdoor-first | 01 row 7, 03 | **Confirmed** | "Enclosed" means *bounded*, not roofed (Anton, 2026-11-11). GPS stands, beacons stay out of v1, roofed venues are v2+ |
 | Pool handoff: structured fields, never prose | 03 §Security | **Strengthened, and blast radius widened** | Personal agent becomes the sole pool writer. But a persistent pool means poisoning now outlives the visit |
@@ -228,7 +239,7 @@ commercial interest in it working. That is a materially easier problem.
 | Venue = enclosed geographical area | **Bounded, not roofed** (confirmed). Outdoor bounded venues in v1 | This doc, §Enclosed |
 | QR scan at entrance | Three jobs at once: install prompt, age gate, position anchor | G1, G6 |
 | Offline map download | PMTiles extract via MapLibre Native. A venue-scale extract is single-digit MB | 03 stack row |
-| Physical earheld device | **Our own hardware, not venue-issued** (confirmed). LE Audio / LC3 becomes a spec we write, not a lottery | G3, §The earpiece |
+| Physical earheld device | **Any earpiece the user owns.** No FlowGen hardware. Ray-Ban Meta and AirPods get exclusive support later | §The earpiece, [07](07-audio-path-and-voice-loop.md) |
 | Agent greets on arrival | Templated turn, never touches the LLM | 03 G5 |
 | Walk to agent, converse | Doc 02 unchanged, with σ reset and local index | G6 |
 | Personal agent renders the map | Personal agent is the only UI-privileged component | §The personal agent |
@@ -240,7 +251,8 @@ commercial interest in it working. That is a materially easier problem.
 | Agents not forever open | Bundle lease expires with the visit | G5 |
 | Backend for onboarding company agents | Bundle authoring and signing, not model hosting | G5 |
 | Plug and play endpoints | Tool manifest, with mandatory offline fallback per tool | G5, §Offline versus live |
-| One human = one account | **Real and intended, deferred past v1.** UID Token is the mechanism. v1 must stay retrofittable — never key accounts on phone number | G2, §One human |
+| One human = one account | **Off the roadmap for now.** One v1 rule survives: never key accounts on phone number | G2, §One human |
+| Agent coordinates | **We survey them ourselves**, per venue — not venue-authored | [05](05-data-model-and-contracts.md) §Provenance. **Do not source from Google Maps**, see there |
 
 ---
 
@@ -287,8 +299,10 @@ Token** is designed for precisely this, gives permanent per-entity uniqueness, a
 to store *no* Aadhaar number. Private-entity eligibility exists as of the Good Governance Rules
 2025, gated on a ministry proposal and a demonstrated DPDP posture.
 
-So there are two regimes, and the whole trick is making the first able to become the second
-without a data migration.
+**Status 2026-11-11: off the roadmap for now.** Anton's call, and a reasonable one — MeitY
+approval is slow, requires a DPDP posture that does not exist yet, and uniqueness buys nothing
+during the three build phases ahead. What follows is the regime table for when it returns, plus
+the one rule that must be obeyed **now** regardless.
 
 | | Now (v1) | Later (post-approval) |
 | --- | --- | --- |
@@ -297,22 +311,22 @@ without a data migration.
 | Age screening | DigiLocker token at the gate (G1) | Comes free with e-KYC — same step |
 | Duplicates | Moderation heuristics only | Structurally impossible |
 
-Two design rules follow, and both are cheap now and expensive later.
+Two design rules follow. The first is free. The second is the **only part of this section that
+constrains v1**, and it is the reason the section is still here.
 
-> **1. Nothing in FlowGen may be secure *because* accounts are unique — until they are.**
-> Through v1 they are not. Per-account rate limits are speed bumps, not defences. Anything
-> that must resist a determined attacker needs a second mechanism: venue-side throttling,
-> bundle signing, or server-side spend caps.
+> **1. Nothing in FlowGen may be secure *because* accounts are unique.** They are not, and
+> will not be for the foreseeable future. Per-account rate limits are speed bumps, not
+> defences. Anything that must resist a determined attacker needs a second mechanism:
+> venue-side throttling, bundle signing, or server-side spend caps.
 
-> **2. Account identity must be retrofittable.** Key every account on an opaque internal ID
-> from the first migration, with `uid_token` as a nullable, uniquely-indexed column. **Never
-> key an account on a phone number.**
+> **2. Never key an account on a phone number.** Opaque internal ID from the first migration,
+> with any future identity proof as a nullable, uniquely-indexed column beside it.
 
-Rule 2 is the one that bites. If phone number is the primary key, adopting UID tokens later
-means merging accounts — reconciling two histories, two action logs and two context pools per
-affected human, with no reliable way to know which pairs to merge. Done in the right order it
-is one nullable column and a backfill. Done in the wrong order it is a data-reconciliation
-project with user-visible loss.
+Rule 2 costs one column today. Skipped, it costs an account-merge project later: two histories,
+two action logs and two context pools per affected human, with no reliable way to know which
+pairs to merge, and user-visible data loss when you guess wrong. It is cheap insurance against
+a decision that has merely been *deferred*, not cancelled — and it is equally good insurance if
+identity ends up arriving by some route other than UIDAI.
 
 ### The personal agent is the trust boundary, and that is its real value
 
@@ -417,40 +431,36 @@ operation must carry **immutable tenant metadata**: a persistent queue that reco
 during a Tenant A session and replays it against Tenant B's endpoint on reconnect is a
 documented multi-tenant failure mode, and this product visits many tenants in one day.
 
-### The earpiece is ours, not the venue's — which satisfies G3 by construction
+### The earpiece: any earpiece, and G3 becomes a software problem
 
-**Decided by Anton, 2026-11-11: our own earpiece, not venue-issued.**
+**Decided by Anton, 2026-11-11, reversing the earlier call in this document: no FlowGen
+hardware. Any earpiece the user already owns.** Exclusive — not OS-native — support for AirPods
+and Ray-Ban Meta comes later.
 
-The immediate engineering consequence is the good one. G3's LE Audio requirement stops being a
-device lottery and becomes a specification we write. We choose the radio, so LC3's 20–30 ms is
-guaranteed rather than hoped for; we choose the mic and its placement, so the narrowband-HFP
-degradation never happens; and because we own both ends we are not restricted to HFP's profile
-behaviour at all. **The single hardest constraint in this document is satisfied by owning the
-hardware.** That is the right call.
+This is the right trade and it is worth being clear about what it buys and what it costs.
 
-It also attacks doc 01's dominant remaining cost from an angle the app cannot. Doc 01 G1's best
-adoption number was never the app — it was **35–50%**, for paid handset guides among tourists.
-Platform-owned hardware is the same shape, with one improvement over the venue-issued version:
-it amortises across *every* venue the user ever visits, exactly as the app install does. A
-user-purchased earpiece is the platform model applied to hardware, and it adds a revenue line
-that does **not** scale per minute — which is doc 01 row 5's problem attacked from a second
-direction.
+**What it buys:** the longest lead time in the project disappears. No chipset selection, no
+mic-array design, no Bluetooth SIG qualification, no BIS certification, no fulfilment, no
+warranty, no firmware update path. It also removes a purchase gate standing in front of a
+product nobody has experienced yet — doc 01's adoption wall was a *free* download at 2.5%, and
+a priced device in front of that is strictly worse.
 
-Three costs that doc 01's unit economics never modelled, and which are now ours rather than a
-venue's:
+**What it costs:** G3's LE Audio requirement reverts to a device lottery, so the latency budget
+must now survive **classic Bluetooth** — 150–250 ms of transport before STT or inference has
+run. G3 is no longer satisfied by construction. It has become a software problem, and
+[07 — Audio Path and Voice Loop](07-audio-path-and-voice-loop.md) is where it is solved: in
+short, **tap-to-talk** on the earpiece button rather than an open mic, which bounds the HFP
+penalty to the turn instead of the whole session and is substantially more robust outdoors than
+VAD.
 
-1. **Hardware purchase is higher friction than an app install.** Doc 01's wall was a free
-   download at 2.5%. A device with a price has a steeper gate, and it moves the "aha" moment
-   to before the user has ever experienced the product. This is the main risk of the decision.
-2. **Distribution and support.** Issuing at a gate is local logistics; selling nationally is
-   fulfilment, returns, warranty and firmware updates. Different company.
-3. **Firmware is now ours to get wrong.** Doc 03's thermal and latency budgets acquire a second
-   device with its own battery and its own update path.
-
-Open as a *sub*-decision: **sold to the user, or lent at the gate?** Sold gives the platform
-amortisation and the non-metered revenue line; lent removes the purchase gate but reintroduces
-charging, sanitising, loss and deposits — just paid by us instead of the venue. The engineering
-is identical either way, so this can wait. The pricing and go-to-market cannot.
+**The roadmap item is stronger than it sounds.** Meta's **Wearables Device Access Toolkit 1.0**
+is GA, not a preview, and it grants third-party iOS/Android apps direct access to the Ray-Ban
+Meta **5-microphone array** and **open-ear speakers** over Bluetooth. Apps run on the phone, not
+the glasses — which is exactly FlowGen's shape. For a product about walking around outdoors
+talking to things, open-ear audio (you still hear the real world, and traffic) plus a 5-mic
+array (the outdoor-VAD problem this project has flagged three times and never solved) is closer
+to ideal hardware than anything we would have built. **Treat Ray-Ban as the target endpoint and
+earbuds as the compatibility floor**, rather than the reverse.
 
 ---
 
@@ -462,19 +472,18 @@ is identical either way, so this can wait. The pricing and go-to-market cannot.
 | --- | --- |
 | Does "enclosed" mean bounded or roofed? | **Bounded.** Roofed venues are v2 or later |
 | What does "Voxora" refer to? | **Our own in-house voice agent** |
-| Venue-issued earpiece or bring-your-own? | **Neither — ours.** Platform-owned hardware |
-| Is one human = one account achievable? | **Yes, via UID Token.** Deferred past v1; v1 must stay retrofittable |
+| Whose earpiece? | **The user's own, any model.** No FlowGen hardware. Ray-Ban Meta / AirPods exclusive support later |
+| Is one human = one account achievable? | Yes, via UID Token — but **off the roadmap for now.** One v1 rule survives (§One human, rule 2) |
+| Who surveys agent coordinates? | **We do**, per venue. Not the venue. See [05](05-data-model-and-contracts.md) §Provenance |
 
 ### Still open
 
 | Question | Why it is still open | Who decides |
 | --- | --- | --- |
 | The six Voxora properties in §Voxora | On-device or server, what it owns, measured latency, barge-in over BT, context ceiling, library or service. Question 1 is the one that can contradict doc 03 outright | **Anton** |
-| Earpiece sold to the user, or lent at the gate? | Engineering is identical either way; purchase friction, pricing and go-to-market are not | **Anton** |
-| When to start the UIDAI approval path? | Approval requires a demonstrated DPDP posture first, and MeitY approval is not fast. Starting late delays uniqueness by quarters | **Anton** |
-| Does LC3's 20–30 ms hold end-to-end? | Figure is codec-level. Now a spec we can hold ourselves to, since the hardware is ours | Test |
+| ~~Can iOS route A2DP output with built-in-mic input?~~ | **Resolved by [07](07-audio-path-and-voice-loop.md) G2.** Yes — `.allowBluetoothA2DP` *without* `.allowBluetooth`. Both sources were right about different option sets; `.allowBluetooth` is the HFP switch, and `.voiceChat` mode sets it for you, which is why "A2DP is disallowed while recording" looked like a platform law | Settled |
 | Is Voxtral TTS 4.1B viable at 2.5 GB on-device? | Only relevant if Voxora delegates TTS. Credible open-weight candidate for doc 03 G4's unresolved risk | Test |
-| Outdoor audio: wind, traffic, crowds | Still unresearched. Owning the earpiece helps — we choose the mic array and its placement — but does not remove it | Research, then test |
+| Outdoor audio: wind, traffic, crowds | Still unresearched, and now **worse**: a consumer earbud is one mic, not the 5-mic array a Ray-Ban would have given us. [07](07-audio-path-and-voice-loop.md) §The remaining hole names it the weakest link in the voice loop and specifies the recording test that settles it | Field test |
 | What is the Tier 2 retention period? | The 3-year e-commerce rule does not bind us, so we must choose and justify a period | Anton + counsel |
 | Does the personal agent run the same model as venue agents? | It is the trust boundary, so it may deserve a larger or differently aligned model. Thermal budget may not allow two | Test |
 

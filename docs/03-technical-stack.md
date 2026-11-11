@@ -154,10 +154,14 @@ and newer, so a large share of your likely early users need no model download at
 | App shell | React Native + Expo | Matches your React background; native modules where needed |
 | iOS inference | Apple Foundation Models (3B) | Zero download, zero cost, OS-managed thermals, offline |
 | Android inference | Gemini Nano via AICore, else Gemma 3n E2B | System model where present; 2 GB bundle only as fallback |
-| STT | Gemma 3n native audio input, else Whisper via whisper.cpp | 3n is multimodal — collapses STT and LLM into one loaded model |
+| STT, iOS | **`SpeechAnalyzer` / `SpeechTranscriber`** (iOS 26) | Revised 2026-11-11. OS-supplied, so no download and the platform owns the thermals. ~0.3–0.5 s to a first streaming result warm; reported ahead of Whisper Small while ~3× faster — [07](07-audio-path-and-voice-loop.md) |
+| STT, Android | **Open.** Gemma 3n native audio input, else Whisper via whisper.cpp | No OS-supplied equivalent at that quality, so Android pays a model load iOS does not. 3n being multimodal would at least collapse STT and LLM into one loaded model. **Blocks phase 2** |
 | Voice loop | **Voxora** — our own in-house agent | Confirmed 2026-11-11. No vendor pricing or lock-in, but it must meet the budgets in this doc itself. Six properties still undocumented — [04](04-venue-sessions-and-identity.md) §Voxora |
 | TTS | Whatever Voxora owns; else Piper on-device, Cartesia when online | **Measure first.** Quality/latency unresolved per G4. If TTS is delegated, add **Voxtral TTS** (4.1B open weight, ~2.5 GB at 4-bit) to the bake-off |
-| Audio transport | **Our own LE Audio / LC3 earpiece** | We own the hardware, so LC3's 20–30 ms is a spec rather than a lottery. Classic Bluetooth HFP would add 150–250 ms — the whole conversational budget — and wreck barge-in. [04](04-venue-sessions-and-identity.md) G3 |
+| Audio transport | **Any earpiece the user already owns.** No FlowGen hardware. **A2DP output, never `.voiceChat`** | Reversed 2026-11-11, specified by [07](07-audio-path-and-voice-loop.md). LE Audio returns to a lottery, but the latency budget survives classic Bluetooth because HFP is avoided rather than paid: `.allowBluetoothA2DP` without `.allowBluetooth` |
+| Turn trigger | **Tap-to-talk**, via `MPRemoteCommandCenter.togglePlayPauseCommand` | Stronger than first recorded — [07](07-audio-path-and-voice-loop.md) G3. It does not *bound* the HFP penalty, it removes the reason HFP was needed: half-duplex means no echo to cancel, so no `.voiceChat`, so no forced HFP. Barge-in becomes tap-to-interrupt |
+| Spatial audio | AirPods head tracking via `CMHeadphoneMotionManager` | The exclusive tier worth building first: it makes the agent audibly *come from* its anchor. [07](07-audio-path-and-voice-loop.md) §The exclusive tiers |
+| Roadmap peripheral | Ray-Ban Meta via Wearables Device Access Toolkit 1.0 | **GA, not speculative.** Grants third-party apps the 5-mic array and open-ear speakers over Bluetooth. Closest thing to ideal hardware for this product, and we do not have to build it |
 | Attach logic | `attach-core`, pure TS, zero deps | Unchanged from doc 02; replayable in the simulator |
 | Position | Native background location + **real pedometer** | `CMPedometer` / Android step counter replaces hand-rolled detection |
 | Map | MapLibre Native, offline regions | Trails need pre-downloaded tiles |
@@ -264,10 +268,11 @@ tuned against the field rather than guessed.
 |---|---|
 | **Does Voxora run on-device or call a server?** | The one open question that can contradict this entire document. [04](04-venue-sessions-and-identity.md) §Voxora lists the other five |
 | On-device TTS latency on target hardware | Sources differ by 20×. Needs measurement, per G4. Candidates: Piper, Kokoro, Voxtral TTS — unless Voxora already owns TTS |
-| Does Gemma 3n audio input beat Whisper for STT? | Multimodal path would save memory and a model load; unverified. Benchmark over the **real audio path**: per [04](04-venue-sessions-and-identity.md) G3 a headset mic degrades recognition versus the built-in one, and ours is the headset |
+| ~~Does Gemma 3n audio input beat Whisper for STT?~~ | **Closed on iOS by [07](07-audio-path-and-voice-loop.md) §Speech recognition** — `SpeechTranscriber` is OS-supplied and already ahead of Whisper Small. Still the live question **on Android**, where there is no equivalent. Either way, benchmark over the **real audio path**: per [04](04-venue-sessions-and-identity.md) G3 a headset mic degrades recognition versus the built-in one |
 | Sustained thermal budget for a 2-hour walk | No published figure matches this workload stack |
 | Android device floor | Indian mid-range commonly ships 4–6 GB RAM; 2 GB model plus app is marginal. LE Audio support is now a second floor to check |
-| Outdoor audio: wind, traffic, crowds | Still unresearched, and [04](04-venue-sessions-and-identity.md) G3 makes it **harder**: a Bluetooth link is the worst case for echo cancellation, because speaker-to-mic delay is long and moving. Affects VAD and barge-in |
+| Outdoor audio: wind, traffic, crowds | **Narrowed by [07](07-audio-path-and-voice-loop.md).** The echo-cancellation half is gone — half-duplex tap-to-talk means there is no overlap to cancel, so the Bluetooth AEC problem is deleted rather than solved, and VAD is demoted to a backstop. What survives is the microphone itself: one earbud mic in wind is now named the weakest link in the voice loop, settled by a field recording session |
+| Android device floor, again | Third decision blocked on it: the 2 GB model fit here, Doze behaviour in [06](06-ambient-presence-and-earcons.md), and STT in [07](07-audio-path-and-voice-loop.md). **Promote to a pre-phase-2 gate** |
 | Does the personal agent need its own model? | It is the trust boundary per [04](04-venue-sessions-and-identity.md), so it may deserve a larger or differently aligned model. G2's thermal ceiling may not permit two |
 
 ---
