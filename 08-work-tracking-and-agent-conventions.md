@@ -132,28 +132,39 @@ it is not in a position to reach. One exemption is carved out below.
 ```
      REPOSITORY                                BOARD
   ┌───────────────────┐                 ┌───────────────────┐
-  │ 02 §Hysteresis    │ ◄────cites───── │ FG-14  Spec field │
-  │ 05 §fix table     │ ◄────cites───── │ FG-9   Migration  │
-  │ 06 §Schema        │ ◄────cites───── │ FG-21  earcon_evt │
+  │ 02 §Gates         │ ◄────cites───── │ FG-16  attach /   │
+  │                   │                 │        detach     │
+  │ 05 §Tables        │ ◄────cites───── │ FG-14  Migration  │
+  │ 06 §Suppression   │ ◄────cites───── │ FG-18  earcon sel │
   │                   │                 │                   │
-  │ 03 OQ "TTS        │ ──────needs───► │ FG-3   Measure    │
+  │ 03 OQ "TTS        │ ──────needs───► │ FG-10  Measure    │
   │     latency"      │                 │        TTS TTFA   │
-  │ 07 OQ "A2DP⇄HFP"  │ ──────needs───► │ FG-4   Measure    │
+  │ 07 OQ "A2DP⇄HFP"  │ ──────needs───► │ FG-12  Measure    │
   │                   │                 │        route swi. │
   └───────────────────┘                 └───────────────────┘
 
   Invariant A →  every ticket names the doc section that specifies it,
                  or is labelled doc:none (which is itself a finding).
-  Invariant B →  every LIVE open question in docs 01-07 has exactly
-                 one ticket in epic OQ.
+  Invariant B →  every LIVE open question in docs 01-07 has exactly one
+                 OWNING ticket. OQ is the home for the ones no build
+                 ticket already owns.
 
   Both are checkable. A ticket with no doc reference means someone is
-  building to an unwritten spec. A live open question with no ticket
+  building to an unwritten spec. A live open question with no owner
   means a known unknown has quietly stopped being tracked.
 ```
 
-Invariant B is the one that pays. Seven documents currently carry **22 distinct live open
-questions**; without a ticket each, they exist only as table rows nobody re-reads.
+Invariant B is the one that pays. Seven documents carry **33 live open-question rows, which
+collapse to 26 distinct questions** — seven rows are the same question restated in a second
+document, and collapsing those is itself a `DOC` ticket.
+
+The invariant is phrased around an *owning* ticket rather than an OQ ticket because
+enumerating the questions showed that eight already had owners. Four are the P0 gates, which
+are open questions promoted to blockers. Four more are answered by a build ticket as a side
+effect of building the thing — `FG-29` settles Android ASR by choosing an engine, `FG-33`
+settles both the 0.35 threshold and the budget of five by measuring them in the field.
+Filing duplicates in OQ for those would mean two tickets that must close together and will
+not. **Eighteen questions have no other owner, and those are what OQ is for.**
 
 ### G5 — Why P0 is a gate and not a backlog
 
@@ -334,8 +345,10 @@ The mirror check is Invariant B. Running it is a JQL query, not a script:
 project = FG AND parent = <OQ epic> ORDER BY labels
 ```
 
-Count the results against the live rows in each doc's Open Questions table. They should
-match. Today that number is 22.
+Count the results, add the eight questions owned by `P0` and by build tickets, and the total
+should match the distinct live rows across the Open Questions tables. **Today that is 17 in
+`OQ` plus 8 owned elsewhere, against 26 distinct questions.** The arithmetic has to be done
+by hand because "owned by a build ticket" is a judgement, not a field.
 
 ### What this deliberately does not do
 
@@ -357,15 +370,21 @@ creation time.
 
 | Epic | Tickets | Composition |
 | --- | --- | --- |
-| `P0` | 4 | 3 × `kind:measure` + 1 × `kind:decide` (Android floor). All `blocks:phase2` |
-| `P1` | ~7 | Five-table migration, containment function, synthetic fix generator, attach/detach machine, earcon selection, virtual-box harness, replay |
-| `P2` | ~8 | Session config path C, talk button, iOS ASR, Android ASR, TTS, turn lifecycle, earcon delivery split, preheat at 0.35 |
-| `P3` | ~4 | Placement survey tool, σ capture, field-walk protocol, live attach observation |
-| `OQ` | 22 | One per live open question, docs 01–07 |
-| `DOC` | 2 | Doc 02 §Finding an unseen agent appears resolved by doc 06; the `doc:none` watch |
+| `P0` | 6 | 4 × `kind:measure` + 2 × `kind:decide`. All `blocks:phase2`. Two were added by [09](09-v1-milestones.md): the σ scatter test, and `FG-34` promoted out of `OQ` |
+| `P1` | 7 | Five-table migration, containment function, attach/detach machine, synthetic fix generator, earcon selection, virtual-box harness, replay |
+| `P2` | 9 | Session config path C, talk button, iOS ASR, Android ASR, TTS, turn lifecycle, earcon delivery split, preheat at 0.35, two-stage wake |
+| `P3` | 4 | Placement survey tool with σ capture, field-walk protocol, live attach observation, validating the invented numbers |
+| `OQ` | 17 | One per live open question that no other ticket owns, docs 01–07 |
+| `DOC` | 2 | Collapse the seven duplicated open-question rows across 03/04/07; the `doc:none` watch |
 
-Roughly 47 issues. Large for two people, but most of `OQ` is one paragraph each and exists
-to stop known unknowns from going quiet.
+**45 tickets across six epics, 51 issues in total.** Large for two people, but most of `OQ` is
+one paragraph each and exists to stop known unknowns from going quiet.
+
+These counts moved once already. The first version of this table said 4 in `P0`, 22 in `OQ`
+and "roughly 47", which was written before the questions were actually enumerated and before
+[09](09-v1-milestones.md) laid the work out in sequence. The correction is left visible
+rather than quietly applied, because a planning document that silently revises its own
+numbers is the exact failure the `## Measured` rule exists to prevent elsewhere.
 
 ---
 
@@ -376,7 +395,7 @@ to stop known unknowns from going quiet.
 | Team-managed or company-managed project? | Team-managed is simpler and Anton can admin it on his own site. Company-managed gives real Components and a shared workflow, and the `In Review → Done` permission rule is **enforceable** there rather than merely documented | **Anton.** Recommend team-managed now, accepting that the permission rule is honour-based |
 | Does the `In Review → Done` rule hold without enforcement? | On a team-managed project it is a convention an agent could violate. The real control may be that violations are visible in the history | Observe for two weeks |
 | Should `OQ` tickets block their dependent build tickets with real Jira links? | Honest, but may produce a board where almost everything is blocked, which stops being informative | Try it on `P0` only, first |
-| Is 47 issues too many to stay current? | The risk is a board that is detailed but stale, which is worse than a sparse accurate one. `OQ` is the bulk and the least likely to be updated | Review after phase 1 |
+| Is 51 issues too many to stay current? | The risk is a board that is detailed but stale, which is worse than a sparse accurate one. `OQ` is the bulk and the least likely to be updated | Review at M2 exit — [09](09-v1-milestones.md) |
 | Where do agent-to-agent handoffs go? | G1 says there is no agent-to-agent channel, which is true today. If one agent ever needs to hand partial work to the other, a ticket comment is the only route and may not be enough | Defer until it happens |
 
 ---
@@ -392,7 +411,8 @@ to stop known unknowns from going quiet.
   the `## Measured` field.
 - [README](README.md) §cheap to settle — the four items that became epic `P0`.
 - Open Questions tables, docs [01](01-viability-constraints.md) through
-  [07](07-audio-path-and-voice-loop.md) — the 22 live rows that become epic `OQ`.
+  [07](07-audio-path-and-voice-loop.md) — 33 live rows, 26 distinct questions, 17 of which
+  land in epic `OQ` once the owned ones are subtracted.
 - Atlassian site inspected 2026-11-11: `preeyastumulu.atlassian.net`, cloudId
   `840e6968-2472-4343-a226-ec485805bca6`. One project (`COP`, lead Preeyas Tumulu), no
   `flowgents`, Confluence not provisioned, Anton a member of
