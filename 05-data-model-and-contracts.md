@@ -97,8 +97,8 @@ can use.** Detail in §Provenance.
 | --- | --- | --- | --- |
 | `agent` | 1 | An agent and its anchor | `location geography(Point,4326)`, `radius_m`, GiST index |
 | `agent_bubble` | 1 | Per-agent tunables | Overrides the doc 02 defaults; lets the simulator sweep |
-| `fix` | 1 | A position reading | `lat, lon, accuracy_m, speed_mps, t`, plus `source` = live \| replay \| synthetic |
-| `attach_event` | 1 | State transitions | The telemetry doc 02 §9 asks for. Append-only |
+| `fix` | 1 | A position reading | `lat, lon, accuracy_m, speed_mps, t`, plus `source` = live \| replay \| synthetic, plus `steps_since_prev` — doc 02's G1 and G5 both read a step count and there is nowhere else to carry it |
+| `attach_event` | 1 | State transitions | The telemetry doc 02 asks for. Append-only. Tunables ride as a `jsonb` snapshot, not as eleven columns |
 | `earcon_event` | 1 | Proximity chimes, **including suppressed ones** | Schema and reasoning in [06](06-ambient-presence-and-earcons.md) §Schema addition |
 | `session` | 1 | One visit | Opens at QR scan or simulator start, closes on exit |
 | `turn` | 2 | One exchange | `role`, `text`, `route` = template \| local \| cloud, latency columns |
@@ -124,15 +124,24 @@ can use.** Detail in §Provenance.
 
 ### Phase 1 is implementable from here
 
-The simulator needs five tables and no network. A `fix` row with `source = 'synthetic'` is how
+The simulator needs **six** tables and no network. A `fix` row with `source = 'synthetic'` is how
 the virtual box gets driven; `source = 'replay'` is how a recorded walk gets re-run; and
 `source = 'live'` is phase 3. **Same table, same code path, one column different.** That is
 what makes the simulator worth building rather than a throwaway.
 
+> **Corrected 2026-11-12, while implementing `FG-14`.** This paragraph said *five* and the
+> §Tables list above it marks *six* as phase 1. The sixth is `session`, and it is not
+> optional: `earcon_event.session_id references session(id)`, so the five-table version
+> does not run. The error entered when doc 06 added `earcon_event` and this sentence was
+> never updated — `FG-14` then inherited it in both its title and its Done-when list.
+> **The authoritative schema is now [`db/001_phase1.up.sql`](db/001_phase1.up.sql)**, which
+> has been applied and reversed against PostGIS. The SQL below is kept as the published
+> shape; [`db/README.md`](db/README.md) §Deviations lists the five places it differs and why.
+
 ```sql
 create table agent (
   id            uuid primary key,
-  venue_id      uuid null references venue(id),      -- null until phase 3
+  venue_id      uuid null,                           -- null until phase 3, see note
   name          text not null,
   location      geography(Point,4326) not null,
   radius_m      real not null check (radius_m > 0),
@@ -155,6 +164,17 @@ create table agent_bubble (                            -- doc 02's 11 tunables
 
 Defaults match doc 02's table exactly, so the simulator starts at the documented hypothesis and
 every deviation is a deliberate, recorded sweep.
+
+**`venue_id` carries no foreign key in migration 001.** `venue` is a phase-3 table, so
+`references venue(id)` makes the phase-1 migration unrunnable — the column keeps the shape
+right and the constraint arrives with `venue` in migration 003. The same applies to
+`session.venue_id` and `session.account_id`.
+
+**The shipped `agent_bubble` has five more columns than the block above.** `sigma_fallback_div`
+(2.45), `sigma_max_m` (50), `tick_hz_active` (1.0) and `tick_hz_idle` (0.2) are all read as
+hard-coded constants in doc 02's reference implementation, which defeats the stated purpose of
+this table — a tunable you cannot sweep is not a tunable. `notify_threshold` (0.35) joins them
+from doc 06, because sweeping it is `FG-33`'s entire job.
 
 ### Provenance: do not source coordinates from Google Maps
 

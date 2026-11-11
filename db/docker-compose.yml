@@ -1,0 +1,40 @@
+# Local Postgres + PostGIS for phase 1.
+#
+# Doc 05 §Open questions defers "SQLite on device, Postgres on server, or Postgres-only"
+# to phase 2 — "Phase 1 needs neither." That deferral is about the ON-DEVICE store.
+# This is the development store, and it runs the dialect the specs are written in, so
+# ST_DWithin and the GiST index are exercised from day one rather than discovered in
+# phase 3.
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    # The PostGIS project publishes amd64 only — no arm64 for any tag as of 2026-11-12.
+    # Pinned explicitly so Apple Silicon and Intel behave identically rather than one of
+    # them silently picking a different image. Costs Rosetta emulation on Anton's machine.
+    platform: linux/amd64
+    container_name: flowgen-db
+    environment:
+      POSTGRES_USER: flowgen
+      POSTGRES_PASSWORD: flowgen
+      POSTGRES_DB: flowgen
+    ports:
+      - "55432:5432"        # non-default, so it cannot collide with a local Postgres
+    volumes:
+      - flowgen-db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1 is load-bearing, not decoration. During initdb the entrypoint runs a
+      # bootstrap server with listen_addresses='' — unix socket only — so a plain
+      # `pg_isready` reports HEALTHY while the database is still being built. `up --wait`
+      # then returns, our migration connects mid-init, and its `create extension postgis`
+      # races the image's own 10_postgis.sh. That lost race is a duplicate-key error which
+      # fails the init script and kills the container with exit 3. Forcing TCP means the
+      # check can only pass once the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U flowgen -d flowgen"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+      start_period: 20s
+
+volumes:
+  flowgen-db-data:

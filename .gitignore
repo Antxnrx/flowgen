@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+.DS_Store
+*.log
+
+# Playwright MCP scratch output. Reappears after every browser run.
+.playwright-mcp/
+
+# Local env overrides. The committed docker-compose has dev-only credentials.
+.env
+.env.local
