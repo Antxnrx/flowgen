@@ -6,10 +6,11 @@ FlowGen places **AI voice agents at fixed real-world coordinates**. An agent has
 no screen presence. A user walks within range, the agent activates, and they talk. Walk away
 and it releases.
 
-This folder exists to settle the questions that are expensive to get wrong *after* writing
+These documents exist to settle the questions that are expensive to get wrong *after* writing
 code: what business model survives the cost structure, which platform the device APIs
-actually permit, what Indian law allows us to remember, and how attachment works when the
-only position signal is a noisy phone GPS.
+actually permit, what Indian law allows us to remember, how attachment works when the only
+position signal is a noisy phone GPS, and how a user with a phone in their pocket ever learns
+an agent is there.
 
 Every document here follows the same shape: **motive → supporting graphs → summary table →
 detail → open questions → sources.**
