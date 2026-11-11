@@ -1,0 +1,280 @@
+/**
+ * Generates `containment-table.md` — FG-15 §Done when asks for the primitive to be
+ * "reviewable without reading the code".
+ *
+ * The point is that Anton, or anyone else, can check whether the numbers are *sensible*
+ * without reading a Bessel function. A table of probabilities against distances in metres
+ * is auditable by intuition; `i0e` is not.
+ *
+ * Run `npm run table` in this package. Committed output, so a change to the maths shows
+ * up as a reviewable diff rather than a silent shift in behaviour.
+ */
+
+import {
+  containment,
+  containmentTwoRegime,
+  mode,
+  minRadiusFor,
+} from '../src/containment.ts';
+import { N_TICK } from '../src/rice.ts';
+import { P_ATTACH, P_NOTIFY, FLOOR } from '../src/constants.ts';
+import { sweep, GRID } from './sweep.ts';
+
+const out: string[] = [];
+const w = (s = '') => out.push(s);
+
+const p3 = (x: number) => x.toFixed(3);
+/** Signed, with `-0.0000` collapsed to `0.0000` — a tiny negative is not a finding. */
+const p4 = (x: number) => (Math.abs(x) < 5e-5 ? (0).toFixed(4) : x.toFixed(4));
+const signed = (x: number) => (Math.abs(x) < 5e-5 ? ' 0.0000' : (x >= 0 ? '+' : '') + x.toFixed(4));
+
+/** Worst height of the `d = sigma` seam in the two-regime form, over `R/sigma` in [1, 4]. */
+const worstSeam = (() => {
+  let jump = 0;
+  let kR = 0;
+  for (let k = 1; k <= 4; k += 0.001) {
+    const j = Math.abs(
+      containmentTwoRegime(1 + Number.EPSILON, k, 1) - containmentTwoRegime(1, k, 1),
+    );
+    if (j > jump) {
+      jump = j;
+      kR = k;
+    }
+  }
+  return { jump, kR };
+})();
+
+/** Smallest `R/sigma` holding `p` containment out to `d = k * sigma`. */
+function radiusToHold(p: number, k: number): number {
+  let lo = 0.25;
+  let hi = 20;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    if (containment(k, mid, 1) < p) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
+/** Largest `d/sigma` at which containment is still at least `p`, for a given `R/sigma`. */
+function reachOf(p: number, kR: number): number {
+  let lo = 0;
+  let hi = kR * 4;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    if (containment(mid, kR, 1) >= p) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** attach / notify / nothing, at the current uncertainty. */
+function decision(d: number, R: number, sigma: number): string {
+  const p = containment(d, R, sigma);
+  if (p >= P_ATTACH) return mode(R, sigma) === 'auto' ? '**attach**' : 'picker only';
+  if (p >= P_NOTIFY) return 'earcon';
+  return '—';
+}
+
+w('# `containment(d, R, sigma)` — reference table');
+w();
+w('**Generated file — do not edit.** Regenerate with `npm run table` in');
+w('`packages/attach-core`. Committed so that a change to the positioning maths arrives as');
+w('a reviewable diff instead of a silent shift in behaviour.');
+w();
+
+// ---------------------------------------------------------------------------
+w('## Motive');
+w();
+w('One function decides both whether an agent attaches and whether its earcon fires, at');
+w('two thresholds — `P_ATTACH = ' + P_ATTACH + '` and `P_NOTIFY = ' + P_NOTIFY + '`. That');
+w('makes it the single thing in phase 1 worth checking by eye. These tables exist so the');
+w('check does not require reading a Bessel function.');
+w();
+w('`containment(d, R, sigma)` is the probability that the user\'s **true** position lies');
+w('inside an agent of radius `R`, given a position estimate `d` metres from the agent');
+w('centre and a per-axis uncertainty of `sigma` metres. It is the exact Rice integral,');
+w('evaluated with ' + N_TICK + ' Simpson intervals; worst-case quadrature error 3.3e-10.');
+w();
+
+// ---------------------------------------------------------------------------
+w('## 1. In metres — a 15 m agent at three plausible uncertainties');
+w();
+w('The table to read first. `sigma = 2 m` is a good open-sky fix, `5 m` is ordinary');
+w('street-level, `10 m` is a bad urban fix. **M0 has not yet measured which of these is');
+w('typical**, and that measurement decides whether auto-attach exists at all.');
+w();
+
+const R15 = 15;
+const sigmas = [2, 5, 10];
+w('| distance `d` | ' + sigmas.map((s) => `σ = ${s} m`).join(' | ') + ' |');
+w('| --- | ' + sigmas.map(() => '---').join(' | ') + ' |');
+for (const d of [0, 2, 5, 8, 10, 12, 15, 18, 22, 30]) {
+  const cells = sigmas.map((s) => `${p3(containment(d, R15, s))} ${decision(d, R15, s)}`);
+  w(`| ${d} m | ${cells.join(' | ')} |`);
+}
+w();
+w('| | ' + sigmas.map((s) => `σ = ${s} m`).join(' | ') + ' |');
+w('| --- | ' + sigmas.map(() => '---').join(' | ') + ' |');
+w('| mode at R = 15 m | ' + sigmas.map((s) => `\`${mode(R15, s)}\``).join(' | ') + ' |');
+w(
+  '| R needed for `auto` | ' +
+    sigmas.map((s) => `${p3(FLOOR * s)} m`).join(' | ') +
+    ' |',
+);
+w();
+w('At `σ = 10 m` a 15 m agent is below the feasibility floor — `15 < 2.15 × 10` — so');
+w('auto-attach does not exist for it and doc 02 §Three modes falls back to the picker.');
+w('The probability is still reported honestly; it is the *mode* that withdraws the');
+w('automatic decision.');
+w();
+
+// ---------------------------------------------------------------------------
+w('## 2. Normalised — the only two numbers that matter are `d/σ` and `R/σ`');
+w();
+w('Containment is scale-invariant: multiply `d`, `R` and `σ` by the same factor and the');
+w('probability does not move. So the whole function is this one table, and section 1 is a');
+w('special case of it. Useful when choosing a radius for a surveyed anchor (M5).');
+w();
+
+const ratiosR = [1.0, 1.635193, FLOOR, 2.601947, 3, 4, 6];
+w('| `d/σ` ↓ `R/σ` → | ' + ratiosR.map((r) => `**${r}**`).join(' | ') + ' |');
+w('| --- | ' + ratiosR.map(() => '---').join(' | ') + ' |');
+for (const kd of [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6]) {
+  w(`| ${kd} | ` + ratiosR.map((kR) => p4(containment(kd, kR, 1))).join(' | ') + ' |');
+}
+w();
+w('The three named columns:');
+w();
+w('- **1.635193** — below this the two-regime approximation doc 02 specifies becomes');
+w('  non-monotonic. Irrelevant to the shipped function; kept as a landmark.');
+w('- **' + FLOOR + '** — the feasibility floor. 90% at `d = 0` and, as the column shows,');
+w('  nowhere much else.');
+w('- **2.601947** — what holding 90% all the way out to `d = σ` actually costs. 21% more');
+w('  radius, 47% more area. Doc 02 does not state this number.');
+w();
+w('Scale invariance, checked rather than asserted:');
+w();
+w('| scale | `d` | `R` | `σ` | P |');
+w('| --- | --- | --- | --- | --- |');
+for (const k of [0.1, 1, 10, 100]) {
+  w(`| ×${k} | ${k * 1} | ${k * FLOOR} | ${k} | ${containment(k, k * FLOOR, k).toFixed(12)} |`);
+}
+w();
+
+// ---------------------------------------------------------------------------
+w('## 3. What doc 02\'s approximation would have done instead');
+w();
+w('Doc 02 §Containment probability specifies a two-regime closed form, on the grounds');
+w('that the exact integral is "too expensive per tick". Measured, the exact integral costs');
+w('7.8 µs per call, so a tick scoring ten candidate agents spends 78 µs once per second —');
+w('a 0.008% duty cycle. The premise was wrong by about four orders of magnitude, and the');
+w('approximation bought in exchange is wrong where it matters most: at the feasibility');
+w('floor, at the attach threshold.');
+w();
+w('At `R = ' + FLOOR + ' σ`, the radius the floor says is just sufficient:');
+w();
+w('| `d/σ` | exact | doc 02 | error | doc 02 decides | truth decides |');
+w('| --- | --- | --- | --- | --- | --- |');
+for (const kd of [0, 0.25, 0.5, 0.75, 1, 1.0001, 1.5, 2, 2.15, 3]) {
+  const ex = containment(kd, FLOOR, 1);
+  const ap = containmentTwoRegime(kd, FLOOR, 1);
+  const flag = (ap >= P_ATTACH) !== (ex >= P_ATTACH) ? ' ⚠' : '';
+  w(
+    `| ${kd} | ${p4(ex)} | ${p4(ap)} | ${signed(ap - ex)} | ` +
+      `${ap >= P_ATTACH ? 'attach' : ap >= P_NOTIFY ? 'earcon' : '—'}${flag} | ` +
+      `${ex >= P_ATTACH ? 'attach' : ex >= P_NOTIFY ? 'earcon' : '—'} |`,
+  );
+}
+w();
+w('The rows marked ⚠ are the failure: the approximation reports 0.90 and attaches,');
+w('believing it has 90% confidence, while actually holding 78%. It does this because its');
+w('near-centre branch is **independent of `d`** — it extends the value at the exact centre');
+w('across the whole disc `d ≤ σ`, while the truth is already falling.');
+w();
+
+w('The `1.0001` row is the other defect visible in one line: crossing `d = σ` the');
+w('approximation *drops* by 0.026, because the two branches do not meet. The exact');
+w('function moves by 0.0001 across the same step.');
+w();
+
+// The sweep lives in tools/sweep.ts so that this table and containment.test.ts cannot
+// publish and assert two different numbers for the same claim. They did, briefly.
+const s = sweep();
+const at = (x: { d: number; R: number }) => `d = ${p3(x.d)} σ, R = ${p3(x.R)} σ`;
+
+w(
+  'Swept over `σ` ' +
+    `${GRID.sigmas[0]}–${GRID.sigmas[GRID.sigmas.length - 1]} m, \`R/σ\` ` +
+    `${GRID.ratiosR[0]}–${GRID.ratiosR[GRID.ratiosR.length - 1]} and \`d\` out to ` +
+    `\`${GRID.reach} R\` — ${s.positions.toLocaleString()} positions:`,
+);
+w();
+w('| | value | where |');
+w('| --- | --- | --- |');
+w(`| worst error, anywhere | ${p4(s.worstError)} | ${at(s.worstErrorAt)} |`);
+w(
+  `| worst error where auto-attach is possible | ${p4(s.worstErrorAuto)} | ` +
+    `${at(s.worstErrorAutoAt)} |`,
+);
+w(`| attach decision differs | ${(100 * s.attachDisagreement).toFixed(2)}% | — |`);
+w(`| earcon decision differs | ${(100 * s.notifyDisagreement).toFixed(2)}% | — |`);
+w(`| worst discontinuity at \`d = σ\` | ${p4(worstSeam.jump)} | \`R = ${p3(worstSeam.kR)} σ\` |`);
+w('| non-monotonic below | `R = 1.635193 σ` | rises as the user walks away |');
+w();
+w('The error is **always in the same direction** in auto mode: the approximation reads');
+w('high, never low. So the failure mode is attaching while less confident than it claims,');
+w('not refusing to attach when it could.');
+w();
+w('`containmentTwoRegime` is still exported and still tested, so the deviation stays');
+w('measurable and the fallback is ready if a real device ever disagrees about the cost.');
+w('**Do not use it on the tick path.**');
+w();
+
+// ---------------------------------------------------------------------------
+w('## 4. Choosing a radius');
+w();
+w('What M5 needs once a real anchor has a surveyed `σ`. `minRadiusFor` inverts the');
+w('centre probability; the third column is the honest version of the same question.');
+w();
+w('| target P at centre | `R/σ` | `R/σ` to hold it out to `d = σ` | cost in area |');
+w('| --- | --- | --- | --- |');
+for (const p of [P_NOTIFY, 0.5, 0.75, P_ATTACH, 0.95, 0.99]) {
+  const centre = minRadiusFor(p, 1);
+  const held = radiusToHold(p, 1);
+  const areaCost = (held * held) / (centre * centre) - 1;
+  w(`| ${p} | ${p4(centre)} | ${p4(held)} | +${(100 * areaCost).toFixed(0)}% |`);
+}
+w();
+w('`' + P_NOTIFY + '` is the earcon threshold and `' + P_ATTACH + '` the attach threshold,');
+w('so those two rows are the ones phase 1 actually reads. The last column is the price of');
+w('the stronger promise: a bubble that is 90% confident anywhere within one σ of the');
+w('anchor needs 47% more ground than one that is 90% confident only at the anchor itself.');
+w();
+
+// ---------------------------------------------------------------------------
+w('## Open questions');
+w();
+w('- **What is `σ` in ordinary places?** Unmeasured. M0\'s scatter gate. If it exceeds');
+w('  `R / ' + FLOOR + '` where agents will really sit, v1 becomes picker-first.');
+w('- **Which `R/σ` does v1 target** — the floor (90% at the centre) or 2.602 (90% out to');
+w('  one σ)? Doc 02 implies the former by stating only the floor. The second is what the');
+w('  phrase "90% confident" suggests to a reader.');
+w('- **Does `' + P_NOTIFY + '` put the earcon far enough ahead of attachment?** FG-33');
+w('  sweeps it, and this table says the gap is enormous. At the floor the earcon crosses');
+w('  at `d ≈ ' + p3(reachOf(P_NOTIFY, FLOOR)) + ' σ` but attachment waits until');
+w('  `d ≈ ' + p3(reachOf(P_ATTACH, FLOOR)) + ' σ` — the user hears the chime outside the');
+w('  bubble and must then walk essentially onto the anchor itself before anything');
+w('  attaches. Whether that reads as anticipation or as a broken promise is M4\'s');
+w('  question, but the ratio is a design input, not a tuning detail.');
+w();
+w('## Sources');
+w();
+w('- `docs/02-bubble-attachment-spec.md` §Containment probability, §Three modes,');
+w('  §Parameters — **stale** on the containment formula; see §3 above.');
+w('- `docs/06-ambient-presence-and-earcons.md` §Trigger and delivery — `' + P_NOTIFY + '`.');
+w('- `db/001_phase1.up.sql` — `agent_bubble` column defaults, pinned to');
+w('  `src/constants.ts` by `test/constants-match-db.test.ts`.');
+w('- Rice distribution / Marcum Q-function, for the integral itself.');
+
+process.stdout.write(out.join('\n') + '\n');

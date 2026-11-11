@@ -1,0 +1,14 @@
+{
+  "name": "@flowgen/attach-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The positioning maths. Pure — no database driver, no platform API, no network.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'",
+    "table": "node --no-warnings=ExperimentalWarning tools/gen-table.ts > containment-table.md"
+  }
+}

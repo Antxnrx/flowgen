@@ -1,0 +1,138 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import * as constants from '../src/constants.ts';
+
+/**
+ * A number that appears twice will drift. These thirteen appear in `src/constants.ts` and
+ * again as `agent_bubble` column defaults in the migration, and nothing but a test can
+ * hold them together.
+ *
+ * This is not hypothetical. It has already happened twice in this repo — stale `docs/`
+ * paths in the migration header, and a deviation note claiming four new columns where
+ * there are five. Both were caught by reading, which does not scale.
+ *
+ * **Doc 08 does not cover this.** Its Invariant A is that every ticket cites the doc
+ * section specifying it, and Invariant B that every live open question has exactly one
+ * owning ticket. Both are about traceability between tickets and prose; neither says
+ * anything about two *source files* disagreeing about a number. That is a gap in doc 08,
+ * not a gap here — see `README.md` §Why the tests look paranoid.
+ *
+ * The migration is read as **text**. No database, no driver, no connection — `attach-core`
+ * has zero dependencies and this test does not change that. It also means the test passes
+ * on a machine with no Postgres running, which is the point: the claim is that two source
+ * files agree, not that a live schema matches.
+ */
+
+const MIGRATION = join(import.meta.dirname, '..', '..', '..', 'db', '001_phase1.up.sql');
+
+/** `agent_bubble` column name -> the constant in `src/constants.ts` that mirrors it. */
+const MIRRORS: Record<string, keyof typeof constants> = {
+  floor_ratio: 'FLOOR',
+  z_attach: 'Z90',
+  exit_ratio: 'EXIT_RATIO',
+  dwell_ms: 'T_DWELL',
+  exit_ms: 'T_EXIT',
+  cooldown_ms: 'T_COOL',
+  v_attach_mps: 'V_ATTACH',
+  steps_break: 'STEPS_TO_BREAK',
+  sigma_fallback_div: 'SIGMA_FALLBACK_DIV',
+  sigma_max_m: 'SIGMA_MAX_M',
+  tick_hz_active: 'TICK_HZ_ACTIVE',
+  tick_hz_idle: 'TICK_HZ_IDLE',
+  notify_threshold: 'P_NOTIFY',
+};
+
+/**
+ * Constants that deliberately have no column.
+ *
+ * `P_ATTACH` is the only one, and it is absent because it is not a tunable — it is the
+ * definition of attachment that `floor_ratio` and `z_attach` are *derived from*
+ * (`floor.test.ts` asserts both derivations). Storing it per agent would let an agent
+ * claim a different meaning for "attached", which is exactly the thing doc 02 §Three
+ * modes fixes globally.
+ */
+const NOT_STORED = new Set(['P_ATTACH']);
+
+/** Parse the `create table agent_bubble (...)` block's column defaults. */
+function parseBubbleDefaults(): Map<string, number> {
+  const sql = readFileSync(MIGRATION, 'utf8');
+  const open = sql.indexOf('create table agent_bubble (');
+  assert.ok(open >= 0, 'create table agent_bubble not found in the migration');
+  const close = sql.indexOf('\n);', open);
+  assert.ok(close > open, 'unterminated agent_bubble block');
+  const block = sql.slice(open, close);
+
+  const out = new Map<string, number>();
+  for (const line of block.split('\n')) {
+    const m = /^\s*(\w+)\s+(?:real|int)\s+not null default ([0-9.]+)/.exec(line);
+    if (!m) continue;
+    const [, column, value] = m;
+    // both groups are non-optional in the pattern, so a match guarantees both
+    if (column === undefined || value === undefined) continue;
+    out.set(column, Number(value));
+  }
+  return out;
+}
+
+test('the migration still parses the way this test assumes', () => {
+  // if the regex stops matching, every other assertion here passes vacuously
+  const defaults = parseBubbleDefaults();
+  assert.ok(
+    defaults.size >= 13,
+    `only parsed ${defaults.size} defaults out of agent_bubble — has the DDL changed shape?`,
+  );
+});
+
+test('every agent_bubble default equals its constant', () => {
+  const defaults = parseBubbleDefaults();
+  for (const [column, name] of Object.entries(MIRRORS)) {
+    assert.ok(defaults.has(column), `agent_bubble.${column} is gone from the migration`);
+    const fromSql = defaults.get(column)!;
+    const fromTs = constants[name] as unknown as number;
+    assert.equal(
+      fromTs,
+      fromSql,
+      `drift: agent_bubble.${column} defaults to ${fromSql}, constants.${name} is ${fromTs}`,
+    );
+  }
+});
+
+test('no agent_bubble tunable is missing a constant', () => {
+  // the direction that catches a column added to the migration and forgotten here
+  const defaults = parseBubbleDefaults();
+  const unmapped = [...defaults.keys()].filter((c) => !(c in MIRRORS));
+  assert.deepEqual(
+    unmapped,
+    [],
+    `agent_bubble gained ${unmapped.join(', ')} with no constant in src/constants.ts`,
+  );
+});
+
+test('no constant is missing an agent_bubble column', () => {
+  // and the direction that catches a constant invented in code and never persisted, so
+  // it cannot be tuned per agent — which defeats the table's stated purpose
+  const numeric = Object.keys(constants).filter(
+    (k) => typeof (constants as Record<string, unknown>)[k] === 'number',
+  );
+  const mirrored = new Set(Object.values(MIRRORS) as string[]);
+  const orphans = numeric.filter((k) => !mirrored.has(k) && !NOT_STORED.has(k));
+  assert.deepEqual(
+    orphans,
+    [],
+    `${orphans.join(', ')} exist in code with no agent_bubble column and no exemption`,
+  );
+});
+
+test('the count is thirteen, and both files say so', () => {
+  // doc 05 ships eight columns; FG-14 added five more. The number appears in prose in
+  // `db/README.md` and the migration header, and it is the thing that was already wrong
+  // once. Pin it.
+  assert.equal(Object.keys(MIRRORS).length, 13);
+  const sql = readFileSync(MIGRATION, 'utf8');
+  assert.ok(
+    /gains five columns/.test(sql),
+    'the migration header no longer says agent_bubble gains five columns',
+  );
+});
