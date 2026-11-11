@@ -70,8 +70,9 @@ The three named columns:
   non-monotonic. Irrelevant to the shipped function; kept as a landmark.
 - **2.15** — the feasibility floor. 90% at `d = 0` and, as the column shows,
   nowhere much else.
-- **2.601947** — what holding 90% all the way out to `d = σ` actually costs. 21% more
-  radius, 47% more area. Doc 02 does not state this number.
+- **2.601947** — what holding 90% all the way out to `d = σ` actually costs:
+  21.0% more radius and 46.5% more area than
+  the `2.15` column beside it. Doc 02 did not state this number until FG-15.
 
 Scale invariance, checked rather than asserted:
 
@@ -150,8 +151,13 @@ centre probability; the third column is the honest version of the same question.
 
 `0.35` is the earcon threshold and `0.9` the attach threshold,
 so those two rows are the ones phase 1 actually reads. The last column is the price of
-the stronger promise: a bubble that is 90% confident anywhere within one σ of the
-anchor needs 47% more ground than one that is 90% confident only at the anchor itself.
+the stronger promise: a bubble that is 90% confident anywhere within one σ of the anchor
+needs 47.0% more ground than one that is 90% confident only at the anchor itself.
+
+Note the baseline. This column divides by the unrounded `2.1460` of the
+same row, not by the published floor of `2.15` — against 2.15 the same cost reads
+46.5%, which is what doc 02 G2b quotes. Same fact, two baselines,
+two numbers; `floor.test.ts` pins both so neither drifts into the other's place.
 
 ## Open questions
 

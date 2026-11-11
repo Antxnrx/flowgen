@@ -87,8 +87,10 @@ properties the attach state machine (FG-16) can build hysteresis on without spec
 - **`FLOOR = 2.15` is a *centre* criterion.** It inverts the Rayleigh form, which is the
   probability at `d = 0` — a single point. At exactly `R = 2.15σ` the region where
   containment really is ≥ 0.90 reaches `d = 0.087σ`: **0.16% of the bubble's area**.
-  Holding 90% out to `d = σ` needs `R ≥ 2.6019σ` — 21% more radius, 47% more area. Which
-  of the two v1 targets is a real decision, and M0's σ measurement is its input.
+  Holding 90% out to `d = σ` needs `R ≥ 2.6019σ` — 21.0% more radius and 46.5% more area
+  than 2.15. Which of the two v1 targets is a real decision, and M0's σ measurement is its
+  input. (`containment-table.md` §4 prints 47.0% for the same trade, because that column
+  divides by the unrounded 2.1460. `floor.test.ts` pins both baselines.)
 - **The two 90% constants round in opposite directions.** `FLOOR = 2.15` rounds up from
   2.1459660 (conservative, delivers 0.90086); `Z90 = 1.28` rounds down from 1.2815516
   (optimistic, delivers 0.8997274). Neither error is field-significant, but they are not

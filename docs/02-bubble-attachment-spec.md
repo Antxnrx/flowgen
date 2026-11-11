@@ -74,6 +74,45 @@ At σ = 25 m a viable radius exceeds 50 m, which swallows every other agent at a
 **Auto-attach is mathematically impossible there.** That is a permanent property of urban
 canyons, not a bug to tune away — so the picker fallback is a first-class feature.
 
+### G2b — The floor is a *centre* criterion, and almost nothing else
+
+`R ≥ 2.15σ` inverts the Rayleigh form, which is the containment probability at `d = 0` — one
+point. Step off it and the guarantee evaporates faster than the phrase "90% confident"
+suggests. Measured on the exact integral, at the floor and at the radius that actually holds
+90% out to one σ:
+
+```
+  where containment is really >= 0.90      █ at or above 0.90   ░ below it
+
+  R = 2.15σ  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+  R = 2.60σ  ████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░▸
+             ├────┼────┼────┼────┼────┼────┼────┼────┼────┤
+             0   0.25 0.5 0.75  1   1.25 1.5 1.75  2   2.25   d/σ
+                                 ▸ bar runs on to the bubble edge at 2.60σ
+
+                  0.90 holds to      as a share of
+                  d =                the bubble's area
+  R = 2.15σ       0.087σ             0.16%
+  R = 2.60σ       1.000σ             14.8%
+
+  P at R = 2.15σ:  0.901  0.894  0.872  0.835  0.784  ...  0.404  at d = 2.15σ
+  P at R = 2.60σ:  0.966  0.963  0.951  0.931  0.900  ...  0.593  at d = 2.15σ
+                   d/σ=0  0.25   0.5    0.75   1.00
+```
+
+**Holding 90% out to `d = σ` needs `R ≥ 2.6019σ`** — 21.0% more radius and 46.5% more ground
+than the 2.15 above. Which of the two v1 targets is an open question below, and `M0`'s σ
+survey is its input. The floor stays at 2.15 because it is the honest answer to "is
+auto-attach *possible* here"; it is not the answer to "will the user experience 90%
+confidence inside this bubble".
+
+Two further details, pinned in `floor.test.ts` so nobody rediscovers them:
+
+- `2.15` rounds **up** from 2.1459660 — conservative, delivers 0.90086 at the centre.
+- `1.28` (the far-field `Z90`) rounds **down** from 1.2815516 — optimistic, delivers
+  0.8997274, short by 2.7 × 10⁻⁴. Neither error matters in the field, but the two 90%
+  constants in this document are not rounded consistently.
+
 ### G3 — Attachment bands, open sky (σ = 2 m, R = 8 m)
 
 ```
@@ -150,9 +189,12 @@ flowchart TD
 
 | Parameter | Value | Why |
 | --- | --- | --- |
+| Containment | exact Rice integral | The approximation this doc used to specify was wrong by 0.117 at the attach threshold — see §Containment probability |
+| Attach threshold | `P ≥ 0.90` | The decision is a confidence test, not a distance test |
+| Earcon threshold | `P ≥ 0.35` | [06](06-ambient-presence-and-earcons.md); same function, lower threshold, so the chime lands in `pulling` by construction |
 | σ source | measured stationary scatter | Platform accuracy labels disagree by ~1.6× |
 | σ fallback | `accuracy / 2.45` | W3C 95%, 2-D Rayleigh, until a measurement exists |
-| Feasibility floor | `R ≥ 2.15σ` | 90% containment standing at the centre |
+| Feasibility floor | `R ≥ 2.15σ` | 90% containment standing at the centre — **and only there**, see G2b |
 | Attach distance | `d ≤ R − 1.28σ` | 90% confidence, far-field form |
 | Attach dwell | 2.5 s **(tune)** | Rejects a single lucky fix |
 | Attach speed gate | `< 1.0 m/s` **(tune)** | User slowed or stopped, not walking past |
@@ -220,16 +262,74 @@ estimate; use the fallback only until the first measurement lands.
 
 ### Containment probability
 
-Position error in 2-D is isotropic Gaussian, so distance-from-truth is Rayleigh-distributed.
-For an estimate sitting distance `d` from an agent centre of radius `R`, the exact containment
-probability is a Marcum-Q / Rice integral — too expensive per tick. Two regimes suffice:
+Position error in 2-D is isotropic Gaussian, so distance-from-truth is Rice-distributed about
+the true position. For an estimate sitting distance `d` from an agent centre of radius `R`,
+with `a = d/σ` and `b = R/σ`:
 
 ```
-d ≲ σ   near the centre:              P ≈ 1 − exp( −R² / (2σ²) )
-d ≫ σ   boundary looks locally flat:  P ≈ Φ( (R − d) / σ )
+P = ∫₀ᵇ r · exp(−(r² + a²)/2) · I₀(ar) dr   =   1 − Q₁(a, b)
 ```
 
-Setting `d = 0` in the first form yields the feasibility floor in G2.
+**Ship this, not an approximation.** `FG-15` implements it as `containment(d, R, σ)` in
+[`packages/attach-core`](../packages/attach-core/README.md) — windowed Simpson quadrature,
+512 intervals, worst-case error 3.3 × 10⁻¹⁰. Evaluate it as `r · exp(−(r−a)²/2) · I₀e(ar)`,
+where `I₀e(z) = I₀(z)·exp(−z)`; written the first way the two factors underflow and overflow
+to `0 × Infinity = NaN`.
+
+> **This section used to specify an approximation, and it was wrong.** Superseded 2026-11-12
+> by measurement during `FG-15`. The previous text read "the exact containment probability is
+> a Marcum-Q / Rice integral — too expensive per tick" and substituted two regimes:
+> `P ≈ 1 − exp(−R²/2σ²)` for `d ≲ σ`, `P ≈ Φ((R−d)/σ)` for `d ≫ σ`.
+>
+> **The cost premise was wrong by four orders of magnitude.** The integral costs 7.8 µs per
+> call. A tick scoring ten candidate agents spends 78 µs, once per second — a 0.008% duty
+> cycle, 0.08% on a phone engine ten times slower.
+>
+> **What the approximation cost in exchange** — all measured, see
+> [`containment-table.md`](../packages/attach-core/containment-table.md) §3:
+>
+> | Defect | Size | Consequence |
+> | --- | --- | --- |
+> | Overstates containment near the floor | **0.117** at `R = 2.15σ, d = σ` | Reports 0.901 where the truth is 0.784. It is the *attach threshold* reading this number, so auto-attach fires believing it holds 90% confidence while holding 78% |
+> | Non-monotonic below `R = 1.635193σ` | up to 0.107 | `P` *rises* as the user walks away, and §Resolving multiple candidates ranks candidates by exactly this number |
+> | Discontinuous at `d = σ` | up to 0.107; 0.026 at the floor | The two branches do not meet. A state machine with hysteresis thresholds should not have to reason about a probability that teleports |
+> | Changes the attach decision | 4.24% of sampled positions | 4.61% for the earcon |
+>
+> The root cause is that the near-centre branch is **independent of `d`**: it extends the
+> value *at* the centre across the whole disc `d ≤ σ`, while the truth is already falling. In
+> auto mode the error is therefore always in the same direction — it reads high, never low —
+> so the failure mode is attaching while less confident than claimed.
+>
+> The approximation survives as `containmentTwoRegime`, exported and tested, so the deviation
+> stays measured rather than asserted and a fallback exists if a device ever disagrees about
+> the cost. **It must not be used on the tick path.**
+
+Setting `d = 0` collapses the integral to the elementary Rayleigh form
+`P = 1 − exp(−R²/2σ²)`, which is what G2's feasibility floor inverts. That is the one point
+where the old near-centre branch was exact, and it is why the floor itself is sound even
+though the formula it came from is not.
+
+The exact form is monotonic in all three arguments, continuous, and has no seam. Those are
+properties the state machine in G5 can rely on without special cases; the approximation
+offered none of them.
+
+**"Exact" means exact *given the error model*, and the model is unverified.** The integral
+assumes position error is isotropic — circular — and Gaussian. Real GNSS error is often
+neither: satellite geometry makes it elliptical, with the major axis wherever the constellation
+is thinnest, and multipath gives it a heavier tail than a Gaussian. So the honest claim is
+narrower than it looks:
+
+| | Status |
+| --- | --- |
+| Arithmetic error vs the model | 3.3 × 10⁻¹⁰ — settled |
+| Model error vs reality | **unmeasured** |
+
+This matters less than it sounds for the decision at hand, because the approximation was wrong
+*in the same model* — replacing it removes an error that was 10⁸ times larger than the
+quadrature noise and leaves the modelling question exactly where it was. But it does mean the
+0.90 threshold should not be read as a calibrated 90% until `M0` checks the scatter's shape,
+not just its width. Falsification test 7 below is that check, and it is cheap: it uses the
+same logged fixes as test 1.
 
 ### Three modes, chosen by live σ
 
@@ -293,11 +393,31 @@ function sigmaFrom(stationaryFixes: Fix[], fallback: number): number {
   return Math.sqrt(ss / stationaryFixes.length / 2);
 }
 
+/**
+ * The exact Rice integral. `packages/attach-core` is the normative version; this sketch is
+ * verified bit-identical to it across sigma 0-20 m, R/sigma 0.5-1000 and d/sigma 0-100.
+ *
+ * `i0e(z) = I0(z) * exp(-z)` is the exponentially scaled modified Bessel function of the
+ * first kind, order zero. See attach-core/src/bessel.ts — it is the only non-elementary
+ * piece, and the scaling is what makes the integrand evaluable at all.
+ *
+ * The two-regime approximation this block used to contain is retained there as
+ * `containmentTwoRegime` for comparison only. Do not use it on the tick path.
+ */
 function containment(d: number, R: number, sigma: number): number {
-  if (sigma <= 0) return d <= R ? 1 : 0;
-  return d <= sigma
-    ? 1 - Math.exp(-(R * R) / (2 * sigma * sigma))   // near centre, Rayleigh
-    : phi((R - d) / sigma);                          // far field, locally flat
+  if (sigma === 0) return d <= R ? 1 : 0;
+  const a = d / sigma, b = R / sigma;
+  // integrand mass lies within a few sigma of r = a; window it or accuracy varies with R
+  const lo = Math.max(0, a - 8.5), hi = b;
+  if (hi <= lo) return 0;
+  if (b >= a + 8.5) return 1;
+  const n = 512, h = (hi - lo) / n;
+  // r * exp(-(r-a)^2/2) * I0e(a*r), not exp(-(r^2+a^2)/2) * I0(a*r) — the latter is
+  // 0 * Infinity = NaN for ordinary inputs
+  const f = (r: number) => r * Math.exp(-((r - a) ** 2) / 2) * i0e(a * r);
+  let sum = f(lo) + f(hi);
+  for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * f(lo + i * h);
+  return Math.min(1, Math.max(0, (h / 3) * sum));
 }
 
 function mode(R: number, sigma: number): Mode {
@@ -339,8 +459,12 @@ Every number above is a hypothesis. Cheapest-first, ordered so the project dies 
 | 4 | Approach-and-stop latency | Time from stopping to greeting | Over ~3 s feels broken; under ~1 s means dwell is too loose |
 | 5 | Boundary loiter | Stand on the attach boundary 5 min, count state flips | Any flip means hysteresis or the stationary freeze failed |
 | 6 | Battery | 1 hr at 1 Hz `watchPosition`, screen on | Over ~20% per hour and the session model needs rethinking |
+| 7 | **Is the scatter isotropic and Gaussian?** | Reuse test 1's logged fixes. Compare the two principal-axis standard deviations, and the empirical quantiles against a Rayleigh fit | Axis ratio past ~1.5 means containment needs an error *ellipse*, not a radius, and `σ` stops being one number. A heavy tail means the 0.90 threshold is not a calibrated 90% |
 
-Test 1 first. It can invalidate the entire auto-attach premise in an afternoon.
+Test 1 first. It can invalidate the entire auto-attach premise in an afternoon. **Test 7 is
+free once test 1 has run** — same data, different question — and it is the one that says
+whether the containment model is right, as opposed to whether the arithmetic is. The σ-scatter
+gate in [09](09-v1-milestones.md) should collect both.
 
 ---
 
@@ -348,8 +472,11 @@ Test 1 first. It can invalidate the entire auto-attach premise in an afternoon.
 
 | Question | Why unresolved |
 | --- | --- |
+| **Does v1 target `R ≥ 2.15σ` or `R ≥ 2.60σ`?** | G2b. 2.15 means "90% confident standing on the anchor"; 2.60 means "90% confident anywhere within one σ of it", and costs 46.5% more ground. The second is what a reader hears in "90% confident". Needs `M0`'s σ survey plus a judgement about how much ground an agent may claim — the two answers are not interchangeable and the code currently implements the floor, not the target |
+| **Is the earcon far enough ahead of attachment, or too far?** | At the floor the earcon crosses at `d ≈ 2.30σ` and attachment at `d ≈ 0.09σ`, so the user hears the chime outside the bubble and must then walk essentially onto the anchor. `FG-33` sweeps the 0.35 threshold; `M4` decides whether that reads as anticipation or as a broken promise. Raising `R` toward 2.60σ shrinks the gap as a side effect |
 | ~~Foreground-only~~ | **Resolved** by [03 — Technical Stack](03-technical-stack.md). Going native for on-device inference restores background location and a real pedometer, so the screen need not stay on. G1's step gate now uses `CMPedometer` / Android's step counter rather than hand-rolled accelerometer peak detection |
-| Who sets `R`? | Authors will inflate it to capture users, and G2 shows large `R` is also the only way to work in poor GPS. Radius is an incentive surface |
+| ~~Is the exact integral affordable per tick?~~ | **Resolved by measurement** in `FG-15`: 7.8 µs per call, 78 µs for a ten-agent tick at 1 Hz. This document had assumed it was not, without measuring, and specified a wrong approximation on the strength of that assumption for the project's single most load-bearing function |
+| Who sets `R`? | Authors will inflate it to capture users, and G2 shows large `R` is also the only way to work in poor GPS. Radius is an incentive surface. G2b sharpens this: the honest radius for a given σ is larger than the floor implies |
 | Altitude | Agents on different floors or terraces are indistinguishable; GPS altitude is far worse than horizontal |
 | ~~Finding an unseen agent~~ | **Resolved by [06](06-ambient-presence-and-earcons.md).** This row asked for "an audible or visual cue, or attachment feels random" — the earcon is exactly that cue, and it lands in the `Pulling` band by construction: 0.35 containment is below the 0.90 attach threshold, so the chime arrives while the bubble is still stretching. Written before 06 existed and left open by oversight once it did |
 
@@ -357,6 +484,19 @@ Test 1 first. It can invalidate the entire auto-attach premise in an afternoon.
 
 ## Sources
 
+**In this repository** — the normative implementation and its measurements:
+
+- [`packages/attach-core`](../packages/attach-core/README.md) — `containment`, `mode`,
+  `minRadiusFor`, and the tests that pin every constant in this document.
+- [`packages/attach-core/containment-table.md`](../packages/attach-core/containment-table.md)
+  — generated probability tables, the approximation's measured error, and the radius-choice
+  trade in §4. Readable without reading the code.
+
+**External:**
+
+- [Rice distribution](https://en.wikipedia.org/wiki/Rice_distribution) and the
+  [Marcum Q-function](https://en.wikipedia.org/wiki/Marcum_Q-function) — the exact
+  containment integral.
 - [W3C Geolocation API — accuracy at 95% confidence](https://www.w3.org/TR/2024/REC-geolocation-20240916/)
 - [Android `Location` — accuracy at 68% confidence](https://developer.android.com/reference/android/location/Location)
 - [Confidence-level discrepancy notes](https://gist.github.com/shamrin/c5864ae378fe4139fbd8)

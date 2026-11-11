@@ -27,6 +27,8 @@ const p3 = (x: number) => x.toFixed(3);
 /** Signed, with `-0.0000` collapsed to `0.0000` — a tiny negative is not a finding. */
 const p4 = (x: number) => (Math.abs(x) < 5e-5 ? (0).toFixed(4) : x.toFixed(4));
 const signed = (x: number) => (Math.abs(x) < 5e-5 ? ' 0.0000' : (x >= 0 ? '+' : '') + x.toFixed(4));
+/** A growth ratio as a percentage, one decimal. `0.4646` -> `46.5%`. */
+const pct = (x: number) => (100 * x).toFixed(1) + '%';
 
 /** Worst height of the `d = sigma` seam in the two-regime form, over `R/sigma` in [1, 4]. */
 const worstSeam = (() => {
@@ -150,8 +152,10 @@ w('- **1.635193** — below this the two-regime approximation doc 02 specifies b
 w('  non-monotonic. Irrelevant to the shipped function; kept as a landmark.');
 w('- **' + FLOOR + '** — the feasibility floor. 90% at `d = 0` and, as the column shows,');
 w('  nowhere much else.');
-w('- **2.601947** — what holding 90% all the way out to `d = σ` actually costs. 21% more');
-w('  radius, 47% more area. Doc 02 does not state this number.');
+const held90 = radiusToHold(P_ATTACH, 1);
+w('- **2.601947** — what holding 90% all the way out to `d = σ` actually costs:');
+w(`  ${pct(held90 / FLOOR - 1)} more radius and ${pct((held90 / FLOOR) ** 2 - 1)} more area than`);
+w(`  the \`${FLOOR}\` column beside it. Doc 02 did not state this number until FG-15.`);
 w();
 w('Scale invariance, checked rather than asserted:');
 w();
@@ -248,8 +252,14 @@ for (const p of [P_NOTIFY, 0.5, 0.75, P_ATTACH, 0.95, 0.99]) {
 w();
 w('`' + P_NOTIFY + '` is the earcon threshold and `' + P_ATTACH + '` the attach threshold,');
 w('so those two rows are the ones phase 1 actually reads. The last column is the price of');
-w('the stronger promise: a bubble that is 90% confident anywhere within one σ of the');
-w('anchor needs 47% more ground than one that is 90% confident only at the anchor itself.');
+w('the stronger promise: a bubble that is 90% confident anywhere within one σ of the anchor');
+const vsExact = (radiusToHold(P_ATTACH, 1) / minRadiusFor(P_ATTACH, 1)) ** 2 - 1;
+w(`needs ${pct(vsExact)} more ground than one that is 90% confident only at the anchor itself.`);
+w();
+w(`Note the baseline. This column divides by the unrounded \`${p4(minRadiusFor(P_ATTACH, 1))}\` of the`);
+w(`same row, not by the published floor of \`${FLOOR}\` — against 2.15 the same cost reads`);
+w(`${pct((held90 / FLOOR) ** 2 - 1)}, which is what doc 02 G2b quotes. Same fact, two baselines,`);
+w('two numbers; `floor.test.ts` pins both so neither drifts into the other\'s place.');
 w();
 
 // ---------------------------------------------------------------------------

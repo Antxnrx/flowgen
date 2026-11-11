@@ -97,14 +97,27 @@ test('the floor guarantees 90% at the centre and essentially nowhere else', () =
 test('holding 90% out to one sigma needs R = 2.6019 sigma, not 2.15', () => {
   // The number M5 should actually use if the intent is "90% confident anywhere a user
   // plausibly stands", rather than "90% confident if they stand on the exact anchor".
-  // 21% more radius, so 47% more area — a real cost, and a decision for Anton once M0
-  // reports what sigma is in ordinary places.
+  // A real cost, and a decision for Anton once M0 reports what sigma is in ordinary places.
   const needed = radiusToHold(P_ATTACH, 1);
   assert.ok(
     Math.abs(needed - 2.601947) < 1e-5,
     `need R = ${needed.toFixed(6)} sigma, expected 2.601947`,
   );
   assert.ok(needed / FLOOR > 1.2, 'the gap should be material, not a rounding detail');
+
+  // The cost is quoted in doc 02 G2b, in this package's README and in `containment-table.md`
+  // §4, so it gets pinned here rather than recalled three times.
+  //
+  // The baseline matters and it bit once already: against the *published* FLOOR of 2.15 the
+  // area grows 46.5%, against the unrounded 2.1459660 it grows 47.0%. Both are true, and
+  // written without their baseline they read as one fact with two values. Everything that
+  // quotes 2.15 quotes 46%; `containment-table.md` §4 derives its row from `minRadiusFor`
+  // and so prints 47% beside the 2.1460 it came from.
+  const vsFloor = (needed * needed) / (FLOOR * FLOOR) - 1;
+  const vsExact = (needed / minRadiusFor(P_ATTACH, 1)) ** 2 - 1;
+  assert.ok(Math.abs(vsFloor - 0.4646) < 5e-4, `vs 2.15: +${(100 * vsFloor).toFixed(1)}%`);
+  assert.ok(Math.abs(vsExact - 0.4701) < 5e-4, `vs exact: +${(100 * vsExact).toFixed(1)}%`);
+  assert.ok(Math.abs(needed / FLOOR - 1 - 0.2102) < 5e-4, 'radius cost is 21% either way');
 
   // the curve in between, so the trade is visible rather than a single number
   const table: [number, number][] = [
