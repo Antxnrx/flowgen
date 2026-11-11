@@ -180,7 +180,8 @@ session, and the pool evaporates at the end of the visit.
 | --- | --- | --- |
 | ~~Is screen-on tolerable, or does this force a native shell?~~ | **Resolved** by [03](03-technical-stack.md): native is forced by on-device inference, which restores background location. [04](04-venue-sessions-and-identity.md) goes further — an earpiece plus a dark screen is now the primary interaction | Settled |
 | What price survives a free aggregator comp? | No evidence found for willingness-to-pay against a free alternative | Needs user research |
-| Does a venue-issued earpiece recover the 35–50% band in G1? | G1's best number is for venue-issued handsets. [04](04-venue-sessions-and-identity.md) argues the spec's "earheld device" may be exactly that — but it adds a hardware-logistics business these economics never modelled | **Anton** |
+| Does a **platform-owned** earpiece recover the 35–50% band in G1? | G1's best number is for issued handsets. Per [04](04-venue-sessions-and-identity.md) the earpiece is ours, not the venue's — which amortises across every venue like the app install does, and adds a revenue line that does not scale per minute (attacking row 5 from a second direction). Untested: a device with a price is a steeper gate than a free download | **Anton** |
+| Sold to the user or lent at the gate? | Decides whether the purchase gate or the charge/sanitise/loss logistics lands on us. Neither is modelled above | **Anton** |
 
 ---
 

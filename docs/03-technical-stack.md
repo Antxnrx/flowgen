@@ -155,8 +155,9 @@ and newer, so a large share of your likely early users need no model download at
 | iOS inference | Apple Foundation Models (3B) | Zero download, zero cost, OS-managed thermals, offline |
 | Android inference | Gemini Nano via AICore, else Gemma 3n E2B | System model where present; 2 GB bundle only as fallback |
 | STT | Gemma 3n native audio input, else Whisper via whisper.cpp | 3n is multimodal — collapses STT and LLM into one loaded model |
-| TTS | Piper on-device; Cartesia when online | **Measure first.** Quality/latency unresolved per G4. Add **Voxtral TTS** (4.1B open weight, ~2.5 GB at 4-bit) to the bake-off — see [04](04-venue-sessions-and-identity.md) |
-| Audio transport | **LE Audio / LC3 earpiece required** | Classic Bluetooth HFP adds 150–250 ms — the whole conversational budget — and wrecks barge-in. [04](04-venue-sessions-and-identity.md) G3 |
+| Voice loop | **Voxora** — our own in-house agent | Confirmed 2026-11-11. No vendor pricing or lock-in, but it must meet the budgets in this doc itself. Six properties still undocumented — [04](04-venue-sessions-and-identity.md) §Voxora |
+| TTS | Whatever Voxora owns; else Piper on-device, Cartesia when online | **Measure first.** Quality/latency unresolved per G4. If TTS is delegated, add **Voxtral TTS** (4.1B open weight, ~2.5 GB at 4-bit) to the bake-off |
+| Audio transport | **Our own LE Audio / LC3 earpiece** | We own the hardware, so LC3's 20–30 ms is a spec rather than a lottery. Classic Bluetooth HFP would add 150–250 ms — the whole conversational budget — and wreck barge-in. [04](04-venue-sessions-and-identity.md) G3 |
 | Attach logic | `attach-core`, pure TS, zero deps | Unchanged from doc 02; replayable in the simulator |
 | Position | Native background location + **real pedometer** | `CMPedometer` / Android step counter replaces hand-rolled detection |
 | Map | MapLibre Native, offline regions | Trails need pre-downloaded tiles |
@@ -261,8 +262,9 @@ tuned against the field rather than guessed.
 
 | Question | Why unresolved |
 |---|---|
-| On-device TTS latency on target hardware | Sources differ by 20×. Needs measurement, per G4. Candidates: Piper, Kokoro, Voxtral TTS |
-| Does Gemma 3n audio input beat Whisper for STT? | Multimodal path would save memory and a model load; unverified. Note [04](04-venue-sessions-and-identity.md) G3: a headset mic degrades recognition versus the built-in one, so benchmark over the real audio path |
+| **Does Voxora run on-device or call a server?** | The one open question that can contradict this entire document. [04](04-venue-sessions-and-identity.md) §Voxora lists the other five |
+| On-device TTS latency on target hardware | Sources differ by 20×. Needs measurement, per G4. Candidates: Piper, Kokoro, Voxtral TTS — unless Voxora already owns TTS |
+| Does Gemma 3n audio input beat Whisper for STT? | Multimodal path would save memory and a model load; unverified. Benchmark over the **real audio path**: per [04](04-venue-sessions-and-identity.md) G3 a headset mic degrades recognition versus the built-in one, and ours is the headset |
 | Sustained thermal budget for a 2-hour walk | No published figure matches this workload stack |
 | Android device floor | Indian mid-range commonly ships 4–6 GB RAM; 2 GB model plus app is marginal. LE Audio support is now a second floor to check |
 | Outdoor audio: wind, traffic, crowds | Still unresearched, and [04](04-venue-sessions-and-identity.md) G3 makes it **harder**: a Bluetooth link is the worst case for echo cancellation, because speaker-to-mic delay is long and moving. Affects VAD and barge-in |
