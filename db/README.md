@@ -32,7 +32,7 @@ what lets phase 2 answer the SQLite question without rewriting any of it.
 
 ## Deviations from doc 05's published SQL
 
-All three are deliberate. **They need writing back into doc 05** — until that happens this
+All four are deliberate. **They need writing back into doc 05** — until that happens this
 file and the migration are the truth and doc 05 is stale.
 
 | # | Deviation | Why |
@@ -40,6 +40,10 @@ file and the migration are the truth and doc 05 is stale.
 | 1 | **Six tables, not five** | Doc 05's prose says "the simulator needs five tables"; its own §Tables marks six as phase 1. `earcon_event.session_id references session(id)`, so `session` is not optional — the five-table version does not run. `earcon_event` was added by doc 06 after that sentence was written and the count was never updated. `FG-14` inherited the error in its title and its Done-when list |
 | 2 | **`agent.venue_id` has no foreign key** | Doc 05 publishes `venue_id uuid null references venue(id)`, but `venue` is a phase-3 table. As published, migration 001 is unrunnable. The column stays so the shape is right; the constraint arrives with `venue` in migration 003. Same for `session.venue_id` and `session.account_id` |
 | 3 | **`agent_bubble` gains five columns** | Doc 05 ships eight; `FG-14` asks for doc 02's eleven tunables. The gap is `sigma_fallback_div` (2.45), `sigma_max_m` (50), `tick_hz_active` (1.0) and `tick_hz_idle` (0.2) — all hard-coded constants in doc 02's reference implementation, which defeats the table's stated purpose of letting the simulator sweep. `notify_threshold` (0.35) joins them from doc 06, because sweeping it is `FG-33`'s entire job |
+| 4 | **`agent_bubble` drops `z_attach`** | Doc 05 publishes it and doc 02 used it to gate attachment — `d ≤ R − 1.28σ`. `FG-16` replaced both distance gates with containment thresholds (doc 02 §Attachment is a confidence test on both edges), and `Z90` is a parameter of neither. It now survives only in `attach-core/src/margin.ts`, which exists to keep the superseded forms measurable. A per-agent column nothing reads is worse than no column: someone tunes it, nothing happens, and the schema has told a lie. Net of deviation 3, `agent_bubble` carries **twelve** tunables |
+
+Deviation 4 narrows `FG-14`'s delivered schema after it reached review. The column was
+correct when written; what changed is the gate underneath it.
 
 Two further additions that are not in doc 05 at all:
 

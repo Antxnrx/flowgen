@@ -37,8 +37,15 @@ export const P_ATTACH = 0.9;
  *
  * Replaces doc 02's `d >= EXIT_RATIO * R + Z90 * sigma`, which it agrees with to within
  * centimetres but, unlike it, actually means something. See `src/margin.ts`.
+ *
+ * Written as the literal `0.1` rather than as `1 - P_ATTACH`, which evaluates to
+ * 0.09999999999999998 — binary floating point has no exact tenth. The derivation is the
+ * definition and `margin.test.ts` asserts it to within one ulp, but the *value* has to be
+ * the number a human would write: it ends up in log lines, in `attach_event.tunables`
+ * snapshots and in sweep output, and a threshold that prints as 0.09999999999999998 will
+ * eventually be read as a typo and "fixed" by someone rounding it to something else.
  */
-export const P_DETACH = 1 - P_ATTACH;
+export const P_DETACH = 0.1;
 
 /** Containment at which the presence earcon fires. Doc 06 §Trigger and delivery. */
 export const P_NOTIFY = 0.35;

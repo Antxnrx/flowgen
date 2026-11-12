@@ -9,7 +9,7 @@
 -- synthetic | replay | live from day one — same table, same code path, one column
 -- different. A simulator with its own toy types teaches nothing about phase 3.
 --
--- Three deviations from doc 05's published SQL, each deliberate and each needing to be
+-- Four deviations from doc 05's published SQL, each deliberate and each needing to be
 -- written back into the doc (see db/README.md §Deviations):
 --   1. SIX tables, not five. Doc 05's prose says five; its own §Tables lists six as
 --      phase 1, and earcon_event FKs to session, so session is not optional.
@@ -19,6 +19,12 @@
 --      eleven tunables. Four of the five are read as hard-coded constants in doc 02's
 --      reference implementation, which defeats the table's stated purpose; the fifth,
 --      notify_threshold, comes from doc 06 because sweeping it is FG-33's whole job.
+--   4. agent_bubble DROPS z_attach, which doc 05 publishes. FG-16 replaced doc 02's
+--      far-field distance gates with containment thresholds, and Z90 is not a parameter
+--      of either — it now survives only in attach-core/src/margin.ts, which exists to
+--      measure the superseded forms. A per-agent column nothing reads is worse than no
+--      column: someone tunes it, nothing happens, and the schema has told a lie. Net
+--      with deviation 3, agent_bubble carries TWELVE tunables.
 
 begin;
 
@@ -64,10 +70,12 @@ create index agent_location_gix on agent using gist (location);
 create table agent_bubble (
   agent_id           uuid primary key references agent(id) on delete cascade,
 
-  -- published in doc 05
+  -- published in doc 05, less z_attach — see deviation 4 in the header
   floor_ratio        real not null default 2.15,    -- R >= 2.15 sigma, 90% at centre
-  z_attach           real not null default 1.28,    -- far-field 90% margin
-  exit_ratio         real not null default 1.6,     -- handover hysteresis
+  exit_ratio         real not null default 1.6,     -- handover hysteresis, and now the
+                                                    -- ONLY hysteresis: a dead band made
+                                                    -- of confidence alone collapses to
+                                                    -- nothing as sigma shrinks (02 G3)
   dwell_ms           int  not null default 2500,    -- attach dwell        (tune)
   exit_ms            int  not null default 5000,    -- break dwell         (tune)
   cooldown_ms        int  not null default 20000,   -- re-attach suppression (tune)

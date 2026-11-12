@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import * as constants from '../src/constants.ts';
 
 /**
- * A number that appears twice will drift. These thirteen appear in `src/constants.ts` and
+ * A number that appears twice will drift. These twelve appear in `src/constants.ts` and
  * again as `agent_bubble` column defaults in the migration, and nothing but a test can
  * hold them together.
  *
@@ -30,7 +30,6 @@ const MIGRATION = join(import.meta.dirname, '..', '..', '..', 'db', '001_phase1.
 /** `agent_bubble` column name -> the constant in `src/constants.ts` that mirrors it. */
 const MIRRORS: Record<string, keyof typeof constants> = {
   floor_ratio: 'FLOOR',
-  z_attach: 'Z90',
   exit_ratio: 'EXIT_RATIO',
   dwell_ms: 'T_DWELL',
   exit_ms: 'T_EXIT',
@@ -54,10 +53,16 @@ const MIRRORS: Record<string, keyof typeof constants> = {
  */
 const NOT_STORED: Record<string, string> = {
   P_ATTACH:
-    'not a tunable but the definition of attachment, which floor_ratio and z_attach are ' +
-    'derived *from* (floor.test.ts asserts both derivations). Per-agent storage would let ' +
-    'an agent claim its own meaning for "attached" — the thing doc 02 §Three modes fixes ' +
-    'globally.',
+    'not a tunable but the definition of attachment, which floor_ratio is derived *from* ' +
+    '(floor.test.ts asserts the derivation). Per-agent storage would let an agent claim ' +
+    'its own meaning for "attached" — the thing doc 02 §Three modes fixes globally.',
+  Z90:
+    'no longer a parameter of anything. FG-16 replaced doc 02\'s far-field distance gates ' +
+    'with containment thresholds, and Z90 appears in neither; it survives only in ' +
+    'src/margin.ts, which exists to keep the superseded forms measurable, and in ' +
+    'floor.test.ts\'s rounding assertion. agent_bubble.z_attach was dropped with it — a ' +
+    'per-agent column nothing reads is worse than no column, because someone tunes it and ' +
+    'nothing happens.',
   P_DETACH:
     'derived, not chosen: it is literally `1 - P_ATTACH`, the same confidence level ' +
     'applied to the negated proposition. Giving it a column would let an agent hold an ' +
@@ -96,7 +101,7 @@ test('the migration still parses the way this test assumes', () => {
   // if the regex stops matching, every other assertion here passes vacuously
   const defaults = parseBubbleDefaults();
   assert.ok(
-    defaults.size >= 13,
+    defaults.size >= 12,
     `only parsed ${defaults.size} defaults out of agent_bubble — has the DDL changed shape?`,
   );
 });
@@ -151,14 +156,26 @@ test('no constant is missing an agent_bubble column', () => {
   }
 });
 
-test('the count is thirteen, and both files say so', () => {
-  // doc 05 ships eight columns; FG-14 added five more. The number appears in prose in
+test('the count is twelve, and both files say so', () => {
+  // doc 05 ships eight columns; FG-14 added five (deviation 3) and FG-16 removed one
+  // (deviation 4, z_attach — nothing reads it any more). The number appears in prose in
   // `db/README.md` and the migration header, and it is the thing that was already wrong
-  // once. Pin it.
-  assert.equal(Object.keys(MIRRORS).length, 13);
+  // once. Pin it, and pin the arithmetic rather than just the total, so a future
+  // deviation cannot change the sum without changing the story that explains it.
+  assert.equal(Object.keys(MIRRORS).length, 12);
+  assert.equal(8 + 5 - 1, 12);
   const sql = readFileSync(MIGRATION, 'utf8');
   assert.ok(
     /gains five columns/.test(sql),
     'the migration header no longer says agent_bubble gains five columns',
   );
+  assert.ok(
+    /DROPS z_attach/.test(sql),
+    'the migration header no longer records dropping z_attach',
+  );
+  assert.ok(
+    /TWELVE tunables/.test(sql),
+    'the migration header no longer states the net count',
+  );
+  assert.ok(!/z_attach\s+real/.test(sql), 'z_attach is back in the DDL without a constant');
 });

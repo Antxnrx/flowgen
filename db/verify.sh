@@ -61,14 +61,22 @@ $PSQL -c "insert into agent (id, name, location, radius_m) values
 $PSQL -c "insert into agent_bubble (agent_id) values
   ('11111111-1111-1111-1111-111111111111');"
 
-defaults=$($PSQL -t -A -c "select floor_ratio, z_attach, exit_ratio, dwell_ms, exit_ms,
+defaults=$($PSQL -t -A -c "select floor_ratio, exit_ratio, dwell_ms, exit_ms,
   cooldown_ms, v_attach_mps, steps_break, sigma_fallback_div, sigma_max_m,
   tick_hz_active, tick_hz_idle, notify_threshold from agent_bubble;")
-expected="2.15|1.28|1.6|2500|5000|20000|1|8|2.45|50|1|0.2|0.35"
-[ "$defaults" = "$expected" ] && pass "all 13 tunables default to the documented values" \
+expected="2.15|1.6|2500|5000|20000|1|8|2.45|50|1|0.2|0.35"
+[ "$defaults" = "$expected" ] && pass "all 12 tunables default to the documented values" \
   || fail "defaults drifted from doc 02 §Parameters
           expected $expected
           got      $defaults"
+
+# z_attach was dropped by FG-16 — see db/README.md §Deviations 4. Assert it is really
+# gone, because a leftover column with a default is exactly the kind of thing that keeps
+# working and keeps meaning nothing.
+gone=$($PSQL -t -A -c "select count(*) from information_schema.columns
+  where table_name = 'agent_bubble' and column_name = 'z_attach';")
+[ "$gone" = "0" ] && pass "z_attach is gone, as FG-16 requires" \
+  || fail "agent_bubble still has z_attach, which nothing reads"
 
 echo
 echo "==> constraints actually bite"

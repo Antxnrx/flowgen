@@ -54,10 +54,10 @@ is on in `tsconfig.json`, which forbids the TypeScript syntax Node cannot strip 
 parameter properties, namespaces — so the type checker and the runtime cannot disagree
 about what is legal.
 
-## The one deviation from doc 02
+## The first deviation: the containment function itself
 
-Doc 02 §Containment probability specifies a two-regime closed form. **This package does
-not ship it**, and `docs/02-bubble-attachment-spec.md` is stale until that is written back.
+Doc 02 §Containment probability specified a two-regime closed form. **This package does
+not ship it.**
 
 Doc 02's stated reason for the approximation was that the exact integral is "too expensive
 per tick". Measured, it costs **7.8 µs** per call, so a tick scoring ten candidate agents
@@ -82,6 +82,9 @@ disagrees about the cost. **It must not be used on the tick path.**
 
 The exact form is monotonic in all three arguments, continuous, and has no seam. Those are
 properties the attach state machine (FG-16) can build hysteresis on without special cases.
+
+Correcting it is also what exposed the second deviation below: once the probability was
+right, the gate reading it turned out not to be reading it at all.
 
 ## The second deviation: doc 02 specified attachment twice
 
@@ -181,7 +184,9 @@ point, not one method at two points.**
 ## Sources
 
 - [`docs/02-bubble-attachment-spec.md`](../../docs/02-bubble-attachment-spec.md) —
-  §Containment probability (stale, see above), §Three modes, §Parameters.
+  §Containment probability, §Attachment is a confidence test on both edges, §Three modes,
+  §Parameters, G2b, G3. All corrected to match this package; neither deviation above is
+  still a deviation, and both are kept as named, tested comparisons.
 - [`docs/06-ambient-presence-and-earcons.md`](../../docs/06-ambient-presence-and-earcons.md)
   — `P_NOTIFY`.
 - [`docs/08-work-tracking-and-agent-conventions.md`](../../docs/08-work-tracking-and-agent-conventions.md)

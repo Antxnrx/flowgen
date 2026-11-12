@@ -18,7 +18,8 @@ import {
   radiusToHold,
 } from '../src/containment.ts';
 import { N_TICK } from '../src/rice.ts';
-import { P_ATTACH, P_NOTIFY, FLOOR, R_TARGET } from '../src/constants.ts';
+import { reachOf as reachOfM } from '../src/margin.ts';
+import { P_ATTACH, P_DETACH, P_NOTIFY, FLOOR, R_TARGET, EXIT_RATIO } from '../src/constants.ts';
 import { sweep, GRID } from './sweep.ts';
 
 const out: string[] = [];
@@ -47,17 +48,12 @@ const worstSeam = (() => {
   return { jump, kR };
 })();
 
-/** Largest `d/sigma` at which containment is still at least `p`, for a given `R/sigma`. */
-function reachOf(p: number, kR: number): number {
-  let lo = 0;
-  let hi = kR * 4;
-  for (let i = 0; i < 200; i++) {
-    const mid = (lo + hi) / 2;
-    if (containment(mid, kR, 1) >= p) lo = mid;
-    else hi = mid;
-  }
-  return lo;
-}
+/**
+ * Largest `d/sigma` at which containment is still at least `p`, for a given `R/sigma`.
+ * The normalised face of `src/margin.ts`'s `reachOf` — this file worked in `sigma = 1`
+ * units and had grown a fourth private bisection before that function existed.
+ */
+const reachOf = (p: number, kR: number): number => reachOfM(p, kR, 1);
 
 /** attach / notify / nothing, at the current uncertainty. */
 function decision(d: number, R: number, sigma: number): string {
@@ -253,6 +249,38 @@ w(`Note the baseline. This column divides by the unrounded \`${p4(minRadiusFor(P
 w(`same row, not by the published floor of \`${FLOOR}\` — against 2.15 the same cost reads`);
 w(`${pct((held90 / FLOOR) ** 2 - 1)}, which is what doc 02 G2b quotes. Same fact, two baselines,`);
 w('two numbers; `floor.test.ts` pins both so neither drifts into the other\'s place.');
+w();
+
+// ---------------------------------------------------------------------------
+w('## 5. The three decision edges');
+w();
+w('What the state machine actually reads. Every edge is this one function at a threshold;');
+w('doc 02 used to specify the outer two as distances instead, and `src/margin.ts` records');
+w('what that cost. `detach` is deliberately evaluated against the **exit ring** `'
+  + EXIT_RATIO + ' R`,');
+w('not against `R` — that geometric step is the hysteresis, and it is the only part of the');
+w('dead band that survives `σ → 0`.');
+w();
+w('| `R/σ` | attach `P ≥ ' + P_ATTACH + '` | earcon `P ≥ ' + P_NOTIFY + '` | detach `P(' + EXIT_RATIO + 'R) ≤ ' + P_DETACH + '` | dead band |');
+w('| --- | --- | --- | --- | --- |');
+for (const kR of [FLOOR, R_TARGET, 3, 4, 6, 10, 20]) {
+  const a = reachOf(P_ATTACH, kR);
+  const n = reachOf(P_NOTIFY, kR);
+  const x = reachOfM(P_DETACH, EXIT_RATIO * kR, 1);
+  const named = kR === FLOOR ? ' *(gate)*' : kR === R_TARGET ? ' *(target)*' : '';
+  w(`| ${kR}${named} | ${p3(a)} σ | ${p3(n)} σ | ${p3(x)} σ | ${p3(x - a)} σ = ${p3((x - a) / kR)} R |`);
+}
+w();
+w('The ordering `attach < earcon < detach` holds at every radius, which is what makes a');
+w('machine with hysteresis coherent: no ring is ever both attachable and detachable, so no');
+w('tick can flip the state twice. The dead band is widest at the gate and narrows towards');
+w('`(' + EXIT_RATIO + ' − 1) R` as `σ` shrinks — it never closes. `margin.test.ts` pins both.');
+w();
+w('Read the gate row carefully. An agent sized at `' + FLOOR + ' σ` has an attach edge at');
+w(`\`${p3(reachOf(P_ATTACH, FLOOR))} σ\` and an earcon edge at \`${p3(reachOf(P_NOTIFY, FLOOR))} σ\`: the chime fires`);
+w(`**${(reachOf(P_NOTIFY, FLOOR) / reachOf(P_ATTACH, FLOOR)).toFixed(0)}× further out** than anything can attach. That is G2b's finding in the`);
+w('state machine\'s own units, and the reason the gate is not a size. At the target the');
+w(`same ratio is ${(reachOf(P_NOTIFY, R_TARGET) / reachOf(P_ATTACH, R_TARGET)).toFixed(1)}×, which is still a long walk and still M4's problem.`);
 w();
 
 // ---------------------------------------------------------------------------

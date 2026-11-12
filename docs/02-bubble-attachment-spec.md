@@ -128,26 +128,40 @@ Three further details, pinned in `floor.test.ts` so nobody rediscovers them:
 - `2.61` rounds **up** from 2.6019474, the same direction, deliberately. `2.60` is the
   tempting round number and falls 3.7 × 10⁻⁴ short of 90%.
 - `1.28` (the far-field `Z90`) rounds **down** from 1.2815516 — optimistic, delivers
-  0.8997274, short by 2.7 × 10⁻⁴. It is the odd one out. The error does not matter in the
-  field, but two of the three 90% constants in this document now round one way and one
-  rounds the other.
+  0.8997274, short by 2.7 × 10⁻⁴. It was the odd one out, and it pointed the same way as
+  the gate it belonged to: attach sooner, with less confidence than claimed. FG-16 removed
+  that gate, so `Z90` no longer decides anything and the two surviving 90% constants round
+  the same, conservative way.
 
 ### G3 — Attachment bands, open sky (σ = 2 m, R = 8 m)
 
-```
-  agent
-  centre
-    │         attach           hold            stretching           break
-    ●───────────┬───────────────┬────────────────────────┬──────────────▶ distance
-    0        5.4 m            8 m                     15.4 m
+Every edge below is a containment threshold, not a distance. `╎` marks the radius itself,
+which is a boundary in the geometry and **not** a decision point in the state machine.
 
-    │◀─ enter ─▶│                                        │
-    │           │◀──────── 10 m dead band ──────────────▶│
-                  several seconds of deliberate walking
+```
+                  attach        earcon                      break
+    ●███████████████████┃▒▒▒▒▒▒▒▒▒▒▒╎▒┃░░░░░░░░░░░░░░░░░░░░░░░░░░┃
+    0               5.12          8.53                      15.22
 ```
 
-Entry at `R − 1.28σ`, exit at `1.6R + 1.28σ`. The 10 m dead band between them is what makes
-the snap feel like force rather than a flicker.
+| edge | test | at σ = 2 m, R = 8 m |
+| --- | --- | --- |
+| **attach** | `containment(d, R, σ) ≥ 0.90` | `d ≤ 5.12 m` |
+| radius `╎` | — | `8 m`; where `Attached → Stretching` |
+| **earcon** | `containment(d, R, σ) ≥ 0.35` | `d ≤ 8.53 m` |
+| **break** | `containment(d, 1.6R, σ) ≤ 0.10` | `d ≥ 15.22 m` |
+
+The 10.1 m dead band between attach and break is what makes the snap feel like force rather
+than a flicker, and crossing it takes several seconds of deliberate walking. The earcon
+lands inside it by construction — same function, lower threshold — so the chime always
+arrives while the bubble is still `pulling`, never as a surprise at the moment of attach.
+
+> **Superseded (2026-11-12, FG-16).** This graph read *"entry at `R − 1.28σ`, exit at
+> `1.6R + 1.28σ`"* — 5.4 m and 15.4 m. See [§Attachment is a confidence test on both
+> edges](#attachment-is-a-confidence-test-on-both-edges). At this σ the correction is
+> almost invisible, 5.44 → 5.12 and 15.36 → 15.22, which is exactly why it survived
+> review: G3's own example sits at `R/σ = 4`, comfortably far-field. At the feasibility
+> floor the same gate was attaching at 0.812 confidence while reporting 0.90.
 
 ### G4 — Why facing direction cannot select between agents
 
@@ -209,13 +223,15 @@ flowchart TD
 | Parameter | Value | Why |
 | --- | --- | --- |
 | Containment | exact Rice integral | The approximation this doc used to specify was wrong by 0.117 at the attach threshold — see §Containment probability |
-| Attach threshold | `P ≥ 0.90` | The decision is a confidence test, not a distance test |
+| Attach threshold | `containment(d, R, σ) ≥ 0.90` | The decision is a confidence test, not a distance test — and until FG-16 this table said so while specifying a distance test two rows down |
+| Detach threshold | `containment(d, 1.6R, σ) ≤ 0.10` | The same 90% confidence, applied to the negated proposition: *outside* the exit ring. One number governs both edges, so they cannot be given inconsistent strictness |
 | Earcon threshold | `P ≥ 0.35` | [06](06-ambient-presence-and-earcons.md); same function, lower threshold, so the chime lands in `pulling` by construction |
 | σ source | measured stationary scatter | Platform accuracy labels disagree by ~1.6× |
 | σ fallback | `accuracy / 2.45` | W3C 95%, 2-D Rayleigh, until a measurement exists |
 | Feasibility **gate** | `R ≥ 2.15σ` | 90% containment standing at the centre — **and only there**. Decides whether auto-attach exists; not a size to build at. See G2b |
 | Authoring **target** | `R ≥ 2.61σ` | 90% held out to `d = σ`. What an agent is actually sized at. G2b |
-| Attach distance | `d ≤ R − 1.28σ` | 90% confidence, far-field form |
+| ~~Attach distance~~ | ~~`d ≤ R − 1.28σ`~~ | **Removed by FG-16.** A 1-D distance margin standing in for a 2-D confidence test; attached at 0.812 confidence at the feasibility floor. See below |
+| ~~Break distance~~ | ~~`d ≥ 1.6R + 1.28σ`~~ | **Removed by FG-16.** Numerically within 0.13σ of the detach threshold above, but its implied confidence ran from 3.2e-3 to 1.3e-13 across the radii v1 will ship |
 | Attach dwell | 2.5 s **(tune)** | Rejects a single lucky fix |
 | Attach speed gate | `< 1.0 m/s` **(tune)** | User slowed or stopped, not walking past |
 | Exit ratio | `1.6 × R` **(tune)** | Handover hysteresis, easy in and hard out |
@@ -233,7 +249,7 @@ flowchart TD
 | G2 Mode select | Route to auto / picker / unavailable | Pretending precision we do not have |
 | G3 Attach | Confidence + dwell + slowed | Attaching to agents you walked past |
 | G4 Hold / stretch | Thin audio, never cut a sentence | Conversations severed by noise |
-| G5 Break | Distance + dwell + steps | Ending a conversation without walking away |
+| G5 Break | Confidence + dwell + steps | Ending a conversation without walking away |
 | G6 Cooldown | Suppress re-attach | Repeated greetings while loitering |
 
 ---
@@ -351,6 +367,86 @@ quadrature noise and leaves the modelling question exactly where it was. But it 
 not just its width. Falsification test 7 below is that check, and it is cheap: it uses the
 same logged fixes as test 1.
 
+### Attachment is a confidence test on both edges
+
+Correcting the containment function exposed a second, independent error in the same
+document. This section used to specify attachment **twice**, and §Parameters listed both on
+adjacent rows — the first captioned *"the decision is a confidence test, not a distance
+test"*, the second being a distance test:
+
+| Attach threshold | `P ≥ 0.90` |
+| --- | --- |
+| Attach distance | `d ≤ R − 1.28σ` |
+
+`d ≤ R − Z90·σ` is a one-dimensional normal margin: it treats the bubble boundary as a
+straight line `R − d` away and asks for 90% of a 1-D error budget. The real test is 2-D and
+the boundary is curved, so the margin form over-reaches — at **every** `R/σ`, always in the
+attach direction:
+
+| `R/σ` | margin attaches out to | `P ≥ 0.90` holds to | true `P` at the margin edge |
+| --- | --- | --- | --- |
+| 2.15 — the gate (G2) | 0.870σ | 0.087σ | **0.812** |
+| 2.61 — the target (G2b) | 1.330σ | 1.010σ | **0.842** |
+| 4 — G3's example | 2.720σ | 2.561σ | 0.870 |
+| 10 | 8.720σ | 8.665σ | 0.890 |
+| 100 | 98.720σ | 98.713σ | 0.899 |
+
+It converges on 0.90 as `R/σ → ∞`. That is the definition of a far-field approximation, and
+the reason it read as correct when written — but phase 1 does not live in the far field.
+At the feasibility floor the gate attaches a user standing 0.87σ out, where the true
+confidence is 81%, having just been told it is 90%. It never reaches 0.90 even in the
+limit, because `Z90` also rounds down.
+
+This is the same defect class as the two-regime containment form above, in the same
+direction, on the other half of the same decision. One tell it was never a confidence test:
+below `R = 1.28σ` the margin goes negative, so the gate refuses to attach a user standing
+*exactly on the anchor*, where containment is 0.56 and rising with `R`. A probability
+cannot do that. (`mode` returns `picker` down there, so nothing shipped depended on it.)
+
+**Both edges are now the same call at two thresholds:**
+
+```
+attach   containment(d, R, σ)        ≥ 0.90
+detach   containment(d, 1.6R, σ)     ≤ 0.10
+```
+
+Attaching means *90% confident the user is inside `R`*. Detaching means *90% confident the
+user is outside `1.6R`* — and `P(outside X) = 1 − P(inside X)`, so the detach threshold is
+not a second tunable but the same confidence level with the proposition negated. The two
+edges of the state machine cannot be given inconsistent strictness.
+
+#### Why the break gate changed, when it was not wrong
+
+`d ≥ 1.6R + 1.28σ` is numerically sound, and saying otherwise would repeat the failure
+being fixed. At `1.6R` the boundary really is locally flat relative to σ — the regime the
+far-field form was derived for — so it lands within 0.13σ of the principled gate:
+
+| `R/σ` | old distance form | `containment(d, 1.6R, σ) ≤ 0.10` |
+| --- | --- | --- |
+| 2.15 | 4.720σ | 4.595σ |
+| 2.61 | 5.456σ | 5.351σ |
+| 10 | 17.280σ | 17.251σ |
+
+What it lacked was a *meaning*. This document and [FG-16](09-v1-milestones.md) both describe
+detachment as "a separate, lower threshold" — implying a confidence. Held to that
+description the distance form fails completely: the containment at its boundary is
+**3.2e-3 at `R = 2.15σ` and 1.3e-13 at `R = 10σ`**, ten orders of magnitude of drift in the
+quantity it was supposed to hold fixed. It agreed with the right answer by arithmetic
+coincidence, and nothing would have reported the day it stopped.
+
+#### Why `EXIT_RATIO` survives
+
+The obvious next move — fold the hysteresis into the thresholds and drop the 1.6 — is
+wrong, and the limit shows why. As σ falls, containment becomes a step function and *every*
+probability threshold collapses onto `d = R`. A dead band made only of confidence therefore
+vanishes exactly when GPS gets good, handing back the boundary ping-pong G6 exists to
+prevent. Geometric hysteresis survives that limit: measured out to `R = 200σ`, the detach
+ring tends to `1.6R`, approaching it from above and never dipping below.
+
+So the dead band is `(1.6 − 1)·R` at worst and 2.10·R at the floor, and it is never a hair.
+Each mechanism does the job the other cannot: **confidence decides *whether* we know where
+the user is; geometry decides *how far* they must walk to be let go.**
+
 ### Three modes, chosen by live σ
 
 | Condition | Mode | Experience |
@@ -399,7 +495,9 @@ type Agent = { id: string; lat: number; lon: number; radius: number };
 type Mode = 'auto' | 'picker' | 'unavailable';
 type State = 'idle' | 'pulling' | 'attached' | 'stretching' | 'cooldown';
 
-const Z90 = 1.28;        // far-field 90% margin
+const P_ATTACH = 0.90, P_DETACH = 0.10;  // one confidence level, two propositions
+// Z90 = 1.28 used to gate attachment and no longer gates anything. It is kept in
+// attach-core only to measure the forms it was part of; agent_bubble dropped z_attach.
 const FLOOR = 2.15;      // gate:   may this agent auto-attach? 90% at the centre
 const R_TARGET = 2.61;   // target: how big should it be? 90% out to d = sigma (G2b)
 const EXIT_RATIO = 1.6;
@@ -454,12 +552,26 @@ function plausible(fix: Fix, prev: Fix | null, stepsSince: number): boolean {
   return !(v > 3 && stepsSince === 0);
 }
 
+/**
+ * G3 — 90% confident the user is inside the agent, and not walking through it.
+ *
+ * The distance form this replaced, `d <= R - Z90 * sigma`, attached at 0.812 confidence
+ * at the feasibility floor. `attach-core/src/margin.ts` keeps it as `withinAttachMargin`
+ * so the error stays measured; it must not be used to decide anything.
+ */
 function attachable(d: number, R: number, sigma: number, speed: number): boolean {
-  return d <= R - Z90 * sigma && speed < V_ATTACH;
+  return containment(d, R, sigma) >= P_ATTACH && speed < V_ATTACH;
 }
 
+/**
+ * G5 — 90% confident the user is *outside* the exit ring, having actually walked there.
+ *
+ * `P_DETACH` is `1 - P_ATTACH`, not an independent knob: same confidence, negated
+ * proposition. The hysteresis is `EXIT_RATIO`, which must stay geometric — a dead band
+ * made of confidence alone collapses to nothing as sigma shrinks.
+ */
 function breakable(d: number, R: number, sigma: number, steps: number): boolean {
-  return d >= EXIT_RATIO * R + Z90 * sigma && steps >= STEPS_TO_BREAK;
+  return containment(d, EXIT_RATIO * R, sigma) <= P_DETACH && steps >= STEPS_TO_BREAK;
 }
 ```
 
@@ -477,7 +589,7 @@ Every number above is a hypothesis. Cheapest-first, ordered so the project dies 
 | 1 | Stationary drift per device | Stand still 10 min in open field, tree cover, between buildings. Log fixes | If σ exceeds R/2.15 in ordinary places, auto-attach mode does not exist |
 | 2 | Reported vs actual accuracy | Compare `coords.accuracy` to measured scatter on iOS Safari and Chrome/Android | Confirms or refutes the ~1.6× label gap on real hardware |
 | 3 | Walk-past false attach | Walk past an agent at normal pace, 20× | Any attachment means the speed gate is too loose |
-| 4 | Approach-and-stop latency | Time from stopping to greeting | Over ~3 s feels broken; under ~1 s means dwell is too loose |
+| 4 | Approach-and-stop latency | Time from stopping to greeting. Record the **miss rate** too, not just the latency of the hits | Over ~3 s feels broken; under ~1 s means dwell is too loose. **And if it never fires, the attach zone is smaller than a person can stand in** — the confidence gate is strictly tighter than the distance gate it replaced, so this is now the likelier failure than a slow attach |
 | 5 | Boundary loiter | Stand on the attach boundary 5 min, count state flips | Any flip means hysteresis or the stationary freeze failed |
 | 6 | Battery | 1 hr at 1 Hz `watchPosition`, screen on | Over ~20% per hour and the session model needs rethinking |
 | 7 | **Is the scatter isotropic and Gaussian?** | Reuse test 1's logged fixes. Compare the two principal-axis standard deviations, and the empirical quantiles against a Rayleigh fit | Axis ratio past ~1.5 means containment needs an error *ellipse*, not a radius, and `σ` stops being one number. A heavy tail means the 0.90 threshold is not a calibrated 90% |
@@ -497,6 +609,7 @@ gate in [09](09-v1-milestones.md) should collect both.
 | **Is the earcon far enough ahead of attachment, or too far?** | Sized at the target the earcon crosses at `d ≈ 2.81σ` and attachment at `d ≈ 1.01σ` — at σ = 5 m, a chime about **9 m** before anything can speak. `R_TARGET` does not fix this: it grows the attach zone 11.6× but closes the gap by only 19%, because the earcon boundary moves outward nearly as fast. The lever is the 0.35 threshold, which `FG-33` sweeps; `M4` decides whether it reads as anticipation or as a broken promise |
 | ~~Foreground-only~~ | **Resolved** by [03 — Technical Stack](03-technical-stack.md). Going native for on-device inference restores background location and a real pedometer, so the screen need not stay on. G1's step gate now uses `CMPedometer` / Android's step counter rather than hand-rolled accelerometer peak detection |
 | ~~Is the exact integral affordable per tick?~~ | **Resolved by measurement** in `FG-15`: 7.8 µs per call, 78 µs for a ten-agent tick at 1 Hz. This document had assumed it was not, without measuring, and specified a wrong approximation on the strength of that assumption for the project's single most load-bearing function |
+| **Does a correct gate attach often enough to be a product?** | Replacing `d ≤ R − 1.28σ` with `P ≥ 0.90` shrank the attach zone at every radius — 0.870σ → 0.087σ at the gate, 1.330σ → 1.010σ at the target. That is the point: the zone was being claimed at a confidence it did not hold. But "honest and never fires" is still a dead product, and nothing here says which side of that line v1 lands on. It depends entirely on real σ, so it cannot be answered before M0 — falsification tests 1 and 4 together are the answer, and `R_TARGET` exists precisely so the answer is not forced to be no |
 | Who sets `R`? | Authors will inflate it to capture users, and G2 shows large `R` is also the only way to work in poor GPS. Radius is an incentive surface. G2b sharpens this: the honest radius for a given σ is larger than the floor implies |
 | Altitude | Agents on different floors or terraces are indistinguishable; GPS altitude is far worse than horizontal |
 | ~~Finding an unseen agent~~ | **Resolved by [06](06-ambient-presence-and-earcons.md).** This row asked for "an audible or visual cue, or attachment feels random" — the earcon is exactly that cue, and it lands in the `Pulling` band by construction: 0.35 containment is below the 0.90 attach threshold, so the chime arrives while the bubble is still stretching. Written before 06 existed and left open by oversight once it did |

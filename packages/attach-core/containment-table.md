@@ -163,6 +163,35 @@ same row, not by the published floor of `2.15` — against 2.15 the same cost re
 46.5%, which is what doc 02 G2b quotes. Same fact, two baselines,
 two numbers; `floor.test.ts` pins both so neither drifts into the other's place.
 
+## 5. The three decision edges
+
+What the state machine actually reads. Every edge is this one function at a threshold;
+doc 02 used to specify the outer two as distances instead, and `src/margin.ts` records
+what that cost. `detach` is deliberately evaluated against the **exit ring** `1.6 R`,
+not against `R` — that geometric step is the hysteresis, and it is the only part of the
+dead band that survives `σ → 0`.
+
+| `R/σ` | attach `P ≥ 0.9` | earcon `P ≥ 0.35` | detach `P(1.6R) ≤ 0.1` | dead band |
+| --- | --- | --- | --- | --- |
+| 2.15 *(gate)* | 0.087 σ | 2.302 σ | 4.595 σ | 4.508 σ = 2.097 R |
+| 2.61 *(target)* | 1.010 σ | 2.806 σ | 5.351 σ | 4.341 σ = 1.663 R |
+| 3 | 1.477 σ | 3.222 σ | 5.988 σ | 4.511 σ = 1.504 R |
+| 4 | 2.561 σ | 4.263 σ | 7.610 σ | 5.049 σ = 1.262 R |
+| 6 | 4.623 σ | 6.304 σ | 10.832 σ | 6.209 σ = 1.035 R |
+| 10 | 8.665 σ | 10.336 σ | 17.251 σ | 8.587 σ = 0.859 R |
+| 20 | 18.693 σ | 20.361 σ | 33.266 σ | 14.574 σ = 0.729 R |
+
+The ordering `attach < earcon < detach` holds at every radius, which is what makes a
+machine with hysteresis coherent: no ring is ever both attachable and detachable, so no
+tick can flip the state twice. The dead band is widest at the gate and narrows towards
+`(1.6 − 1) R` as `σ` shrinks — it never closes. `margin.test.ts` pins both.
+
+Read the gate row carefully. An agent sized at `2.15 σ` has an attach edge at
+`0.087 σ` and an earcon edge at `2.302 σ`: the chime fires
+**27× further out** than anything can attach. That is G2b's finding in the
+state machine's own units, and the reason the gate is not a size. At the target the
+same ratio is 2.8×, which is still a long walk and still M4's problem.
+
 ## Open questions
 
 - **What is `σ` in ordinary places?** Unmeasured. M0's scatter gate. If it exceeds

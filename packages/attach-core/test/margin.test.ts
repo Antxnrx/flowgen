@@ -116,7 +116,11 @@ test('read as a confidence, the break margin is not a threshold at all', () => {
 });
 
 test('P_DETACH is P_ATTACH with the proposition negated, not a second knob', () => {
-  assert.equal(P_DETACH, 1 - P_ATTACH);
+  // To within one ulp, not exactly: `1 - 0.9` is 0.09999999999999998, and the constant is
+  // the literal 0.1 so that it prints as a human would write it. See constants.ts.
+  assert.ok(Math.abs(P_DETACH - (1 - P_ATTACH)) < Number.EPSILON);
+  assert.ok(P_DETACH > 1 - P_ATTACH, 'the literal rounds *up*, so detach is marginally stickier');
+  assert.notEqual(P_DETACH, 1 - P_ATTACH, 'if these are equal the comment above is stale');
   // "90% confident outside the exit ring" is the literal reading, so the probability of
   // being outside, at the detach edge, is exactly P_ATTACH
   const edge = reachOf(P_DETACH, EXIT_RATIO * R_TARGET, 1);
