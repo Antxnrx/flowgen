@@ -252,6 +252,23 @@ flowchart TD
 | G5 Break | Confidence + dwell + steps | Ending a conversation without walking away |
 | G6 Cooldown | Suppress re-attach | Repeated greetings while loitering |
 
+**"Highest value gate" now has a number.** FG-16 built the state machine (G2–G6) and
+measured what it can do without G1 in front of it. A user standing 3 m off-centre in an 8 m
+agent at σ = 2 m, eight synthetic 20-minute tracks:
+
+| with | transitions | detaches |
+| --- | --- | --- |
+| G2–G6 alone, on raw fixes | **166** | 0 |
+| plus the crudest G1 — hold the position whenever no steps were counted | **0** | 0 |
+
+The state machine's own hysteresis is what holds the detach column at zero: G5's step floor
+means drift cannot end a conversation, and that held at every distance tested, including
+standing exactly on the radius. What it cannot stop is the audio thinning and recovering 166
+times, because 2.5σ excursions past the radius are routine and G4 is right to notice them.
+G1 is what makes a stationary user quiet, and nothing downstream substitutes for it. See
+[`packages/attach-state`](../packages/attach-state/README.md) §What FG-16's done-when got
+wrong.
+
 ---
 
 ## Detail

@@ -1,0 +1,16 @@
+{
+  "name": "@flowgen/attach-state",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Doc 02 G5 as a pure reducer. No clock, no database, no I/O.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@flowgen/attach-core": "*"
+  },
+  "scripts": {
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'"
+  }
+}
