@@ -246,6 +246,59 @@ test('verdict is doc 02 mode(), and agrees with attach-core where both apply', (
   assert.equal(verdict(8, NaN), 'unknown');
 });
 
+// --- the one line serve.ts has to find ---------------------------------------
+
+/**
+ * Real output from `cloudflared tunnel --url` on this machine, 2026-11-12.
+ *
+ * `serve.ts` spawns the tunnel and scrapes its log for the URL. If that scrape
+ * misses, nothing throws — the server runs, the tunnel runs, and the URL simply
+ * never appears, which reads as "the tunnel is broken" and is not. The pattern
+ * is the single point of silent failure in the whole setup, so it is tested
+ * against output that actually happened rather than output I imagined.
+ */
+const CLOUDFLARED_LOG = [
+  '2026-11-12T20:50:34Z INF +------------------------------------------------------+',
+  '2026-11-12T20:50:34Z INF |  Your quick Tunnel has been created! Visit it at      |',
+  '2026-11-12T20:50:34Z INF |  https://music-cooper-trek-colors.trycloudflare.com   |',
+  '2026-11-12T20:50:34Z INF +------------------------------------------------------+',
+].join('\n');
+
+/** The pattern as shipped, lifted out of serve.ts rather than retyped here. */
+function shippedUrlPattern(): RegExp {
+  const src = readFileSync(join(import.meta.dirname, '..', 'serve.ts'), 'utf8');
+  const m = /const m = (\/.+\/)\.exec\(chunk\.toString\(\)\);/.exec(src);
+  assert.ok(m?.[1], 'serve.ts no longer scrapes the tunnel URL the way this test assumes');
+  return new RegExp(m[1].slice(1, -1));
+}
+
+test('serve.ts finds the tunnel URL in real cloudflared output', () => {
+  const found = shippedUrlPattern().exec(CLOUDFLARED_LOG);
+  assert.equal(found?.[0], 'https://music-cooper-trek-colors.trycloudflare.com');
+});
+
+test('the URL scrape does not fire on the lines around it', () => {
+  // the banner, the pre-checks and the error path all mention hostnames; matching
+  // any of them would announce a URL that is not the tunnel
+  const noise = [
+    '2026-11-12T20:50:29Z INF Requesting new quick Tunnel on trycloudflare.com...',
+    '2026-11-12T20:50:41Z INF |  Cloudflare API    api.cloudflare.com:443   PASS  |',
+    '2026-11-12T20:52:18Z ERR Request failed dest=https://example.com/favicon.ico',
+    'https://developers.cloudflare.com/cloudflare-one/connections/connect-apps',
+  ].join('\n');
+  assert.equal(shippedUrlPattern().exec(noise), null);
+});
+
+test('serve.ts points cloudflared at 127.0.0.1, not localhost', () => {
+  // cloudflared resolves localhost to ::1 first and reports "connection refused
+  // on [::1]:8080", which reads like a tunnel fault and is not one
+  const src = readFileSync(join(import.meta.dirname, '..', 'serve.ts'), 'utf8');
+  assert.match(src, /http:\/\/127\.0\.0\.1:\$\{PORT\}/);
+  assert.doesNotMatch(src, /'cloudflared'[^)]*localhost/);
+});
+
+// --- the verdict, continued ---------------------------------------------------
+
 test('the 8 m agent the page defaults to needs sigma under 3.72 m', () => {
   // this is doc 02 falsification test 1's kill condition, made concrete, and it
   // is the single number the first afternoon outdoors is looking for

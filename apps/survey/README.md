@@ -59,18 +59,29 @@ the page computes all five live rather than making three trips outside.
 ## Running it
 
 ```bash
-npm run serve --workspace @flowgen/survey        # http://localhost:8080
-cloudflared tunnel --url http://localhost:8080   # prints an https://… URL
+brew install cloudflared                   # once; no account needed
+npm run serve --workspace @flowgen/survey  # serves the page and raises the tunnel
 ```
 
-Open that HTTPS URL on the phone. The tunnel is **delivery only**: once the page has loaded
-it makes no further request, so the laptop can sleep and the tunnel can die mid-walk without
-costing a fix.
+One command, one terminal. It prints the HTTPS URL in a box and copies it to the clipboard,
+so on the phone you tap the Safari address bar and paste rather than typing four random
+words outdoors — Universal Clipboard, same Apple ID, Bluetooth and Wi-Fi on. `ctrl-c` stops
+both. `--no-tunnel` serves locally only, for working on the page itself.
 
-`cloudflared` needs no account (`brew install cloudflared`). `ngrok` is already on this
-machine and works too, but wants a free signup for an authtoken. Plain `http://<lan-ip>`
-does **not** work: `navigator.geolocation` requires a secure context, and the page says so
-rather than silently collecting nothing.
+The tunnel is **delivery only**: once the page has loaded it makes no further request, so
+the laptop can sleep and the tunnel can die mid-walk without costing a fix.
+
+Two failure modes this deliberately removes, both of which look like a broken tunnel and
+are not:
+
+- Running the server and the tunnel as two commands, and stopping one before starting the
+  other. The tunnel comes up perfectly and every request 502s against a dead origin.
+- Pointing the tunnel at `localhost`. `cloudflared` resolves that to `::1` first and reports
+  `connection refused on [::1]:8080`. It spawns against `127.0.0.1` explicitly now.
+
+Plain `http://<lan-ip>` does **not** work and never will: `navigator.geolocation` requires a
+secure context, and the page says so rather than silently collecting nothing. `ngrok` is
+also on this machine and works, but wants a free signup for an authtoken.
 
 ## The field protocol
 
@@ -137,7 +148,7 @@ and the first real track FG-20 replays can be one of these.
 | --- | --- |
 | `index.html` | The screen. No maths — it imports `survey-math.js` and renders. |
 | `survey-math.js` | The arithmetic. Plain `.js` because a browser must load it verbatim. |
-| `serve.ts` | Twenty lines of static file server. Zero dependencies. |
+| `serve.ts` | Static file server, and the tunnel it spawns beside itself. Zero dependencies. |
 | `test/survey-math.test.ts` | The cross-checks. `npm test --workspace @flowgen/survey`. |
 | `data/` | Measured runs land here. Committed — they are the gate's evidence. |
 
