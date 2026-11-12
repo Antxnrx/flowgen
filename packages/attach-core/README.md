@@ -25,7 +25,7 @@ harness (M2), and on a phone (M6) with no second implementation to keep in step.
 
 | path | what |
 | --- | --- |
-| `src/containment.ts` | **The public primitive.** `containment`, `mode`, `minRadiusFor`. |
+| `src/containment.ts` | **The public primitive.** `containment`, `mode`, `minRadiusFor`, `radiusToHold`. |
 | `src/rice.ts` | The exact Rice / Marcum-Q integral. Windowed Simpson, 512 intervals. |
 | `src/bessel.ts` | `i0e(z)` — exponentially scaled `I₀`, which is what makes the integral not overflow. |
 | `src/normal.ts` | `phi` / `phiInverse` to ~machine epsilon. |
@@ -84,13 +84,21 @@ properties the attach state machine (FG-16) can build hysteresis on without spec
 
 ## Two findings doc 02 does not state
 
-- **`FLOOR = 2.15` is a *centre* criterion.** It inverts the Rayleigh form, which is the
+- **`FLOOR = 2.15` is a gate, not a size.** It inverts the Rayleigh form, which is the
   probability at `d = 0` — a single point. At exactly `R = 2.15σ` the region where
-  containment really is ≥ 0.90 reaches `d = 0.087σ`: **0.16% of the bubble's area**.
-  Holding 90% out to `d = σ` needs `R ≥ 2.6019σ` — 21.0% more radius and 46.5% more area
-  than 2.15. Which of the two v1 targets is a real decision, and M0's σ measurement is its
-  input. (`containment-table.md` §4 prints 47.0% for the same trade, because that column
-  divides by the unrounded 2.1460. `floor.test.ts` pins both baselines.)
+  containment really is ≥ 0.90 reaches `d = 0.087σ`: **0.2% of the bubble's area**, and at
+  σ = 5 m that is an auto-attach trigger zone **43 cm wide** — narrower than GPS can
+  localise or a pedestrian can aim for. So an agent built at the floor has auto-attach
+  enabled and never fires it.
+
+  Hence `R_TARGET = 2.61`, added after this was measured: 90% held out to `d = σ`, a 5.05 m
+  trigger zone at σ = 5 m, for 21.0% more radius and 46.5% more area. `FLOOR` decides
+  *whether* an agent may auto-attach (`mode()`); `R_TARGET` decides *how big to build it*
+  (authoring, and M5 once an anchor has a surveyed σ). Collapsing the two was doc 02's
+  original error, and `floor.test.ts` now fails if anyone collapses them again.
+
+  (`containment-table.md` §4 prints 47.0% for the same trade, because that column divides
+  by the unrounded 2.1460 rather than the published 2.15. Both baselines are pinned.)
 - **The two 90% constants round in opposite directions.** `FLOOR = 2.15` rounds up from
   2.1459660 (conservative, delivers 0.90086); `Z90 = 1.28` rounds down from 1.2815516
   (optimistic, delivers 0.8997274). Neither error is field-significant, but they are not

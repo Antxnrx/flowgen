@@ -142,3 +142,47 @@ export function minRadiusFor(p: number, sigma: number): number {
   if (p === 0) return 0;
   return sigma * Math.sqrt(-2 * Math.log(1 - p));
 }
+
+/**
+ * The smallest radius holding `p` containment all the way out to `d = reach * sigma`.
+ *
+ * {@link minRadiusFor} is the special case `reach = 0`, and this is the one an author
+ * actually wants: "how big must this agent be so a user standing anywhere plausible gets
+ * `p` confidence", rather than "...standing on the exact anchor". `R_TARGET` is this at
+ * `p = 0.90, reach = 1`, rounded up.
+ *
+ * Bisection on {@link containment}, which is monotonic in `R` — so the bracket is sound
+ * and 60 halvings put the answer well inside floating-point noise. There is no closed
+ * form; the Marcum-Q is not invertible in `b` in elementary terms.
+ *
+ * @param p     Containment to hold, in `[0, 1)`.
+ * @param reach How far out to hold it, in multiples of sigma. `>= 0`.
+ * @param sigma Position uncertainty, metres. `>= 0`.
+ * @returns Radius in metres.
+ */
+export function radiusToHold(p: number, reach: number, sigma: number): number {
+  if (!(p >= 0 && p < 1)) {
+    throw new RangeError(`radiusToHold: p must be in [0, 1), got ${p}`);
+  }
+  if (!Number.isFinite(reach) || reach < 0) {
+    throw new RangeError(`radiusToHold: reach must be finite and >= 0, got ${reach}`);
+  }
+  if (!Number.isFinite(sigma) || sigma < 0) {
+    throw new RangeError(`radiusToHold: sigma must be finite and >= 0, got ${sigma}`);
+  }
+  // With perfect knowledge the reach is `reach * 0` metres, so any positive radius already
+  // contains the user and the infimum is 0 — the same answer `minRadiusFor(p, 0)` gives.
+  if (sigma === 0 || p === 0) return 0;
+
+  // Lower bound: holding `p` out to `reach` cannot need less than holding it at the
+  // centre. Upper bound: `reach` plus the radius that holds `p` against a *worst case*
+  // offset, which brackets it for every `p < 1` this function accepts.
+  let lo = minRadiusFor(p, 1);
+  let hi = reach + minRadiusFor(p, 1) + 10;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (containment(reach, mid, 1) < p) lo = mid;
+    else hi = mid;
+  }
+  return sigma * hi;
+}

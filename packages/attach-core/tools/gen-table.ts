@@ -15,9 +15,10 @@ import {
   containmentTwoRegime,
   mode,
   minRadiusFor,
+  radiusToHold,
 } from '../src/containment.ts';
 import { N_TICK } from '../src/rice.ts';
-import { P_ATTACH, P_NOTIFY, FLOOR } from '../src/constants.ts';
+import { P_ATTACH, P_NOTIFY, FLOOR, R_TARGET } from '../src/constants.ts';
 import { sweep, GRID } from './sweep.ts';
 
 const out: string[] = [];
@@ -45,18 +46,6 @@ const worstSeam = (() => {
   }
   return { jump, kR };
 })();
-
-/** Smallest `R/sigma` holding `p` containment out to `d = k * sigma`. */
-function radiusToHold(p: number, k: number): number {
-  let lo = 0.25;
-  let hi = 20;
-  for (let i = 0; i < 200; i++) {
-    const mid = (lo + hi) / 2;
-    if (containment(k, mid, 1) < p) lo = mid;
-    else hi = mid;
-  }
-  return hi;
-}
 
 /** Largest `d/sigma` at which containment is still at least `p`, for a given `R/sigma`. */
 function reachOf(p: number, kR: number): number {
@@ -139,7 +128,7 @@ w('probability does not move. So the whole function is this one table, and secti
 w('special case of it. Useful when choosing a radius for a surveyed anchor (M5).');
 w();
 
-const ratiosR = [1.0, 1.635193, FLOOR, 2.601947, 3, 4, 6];
+const ratiosR = [1.0, 1.635193, FLOOR, R_TARGET, 3, 4, 6];
 w('| `d/σ` ↓ `R/σ` → | ' + ratiosR.map((r) => `**${r}**`).join(' | ') + ' |');
 w('| --- | ' + ratiosR.map(() => '---').join(' | ') + ' |');
 for (const kd of [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6]) {
@@ -150,12 +139,14 @@ w('The three named columns:');
 w();
 w('- **1.635193** — below this the two-regime approximation doc 02 specifies becomes');
 w('  non-monotonic. Irrelevant to the shipped function; kept as a landmark.');
-w('- **' + FLOOR + '** — the feasibility floor. 90% at `d = 0` and, as the column shows,');
-w('  nowhere much else.');
-const held90 = radiusToHold(P_ATTACH, 1);
-w('- **2.601947** — what holding 90% all the way out to `d = σ` actually costs:');
-w(`  ${pct(held90 / FLOOR - 1)} more radius and ${pct((held90 / FLOOR) ** 2 - 1)} more area than`);
-w(`  the \`${FLOOR}\` column beside it. Doc 02 did not state this number until FG-15.`);
+w('- **' + FLOOR + '** — the feasibility **gate**, `FLOOR`. 90% at `d = 0` and, as the');
+w('  column shows, nowhere much else. It decides whether `mode` is `auto`; it is not a');
+w('  size to build at.');
+const held90 = radiusToHold(P_ATTACH, 1, 1);
+w('- **' + R_TARGET + '** — the authoring **target**, `R_TARGET`: 90% held all the way out');
+w(`  to \`d = σ\`. Costs ${pct(held90 / FLOOR - 1)} more radius and`);
+w(`  ${pct((held90 / FLOOR) ** 2 - 1)} more area than the \`${FLOOR}\` column beside it.`);
+w(`  Rounded up from ${p4(held90)}; \`2.60\` would fall 3.7e-4 short of 90%.`);
 w();
 w('Scale invariance, checked rather than asserted:');
 w();
@@ -238,14 +229,16 @@ w();
 // ---------------------------------------------------------------------------
 w('## 4. Choosing a radius');
 w();
-w('What M5 needs once a real anchor has a surveyed `σ`. `minRadiusFor` inverts the');
-w('centre probability; the third column is the honest version of the same question.');
+w('What M5 needs once a real anchor has a surveyed `σ`. `minRadiusFor(p, σ)` inverts the');
+w('centre probability; `radiusToHold(p, reach, σ)` is the honest version of the same');
+w('question, and the third column is it at `reach = 1`. The `0.9` row of that column is');
+w('where `R_TARGET` comes from.');
 w();
 w('| target P at centre | `R/σ` | `R/σ` to hold it out to `d = σ` | cost in area |');
 w('| --- | --- | --- | --- |');
 for (const p of [P_NOTIFY, 0.5, 0.75, P_ATTACH, 0.95, 0.99]) {
   const centre = minRadiusFor(p, 1);
-  const held = radiusToHold(p, 1);
+  const held = radiusToHold(p, 1, 1);
   const areaCost = (held * held) / (centre * centre) - 1;
   w(`| ${p} | ${p4(centre)} | ${p4(held)} | +${(100 * areaCost).toFixed(0)}% |`);
 }
@@ -253,7 +246,7 @@ w();
 w('`' + P_NOTIFY + '` is the earcon threshold and `' + P_ATTACH + '` the attach threshold,');
 w('so those two rows are the ones phase 1 actually reads. The last column is the price of');
 w('the stronger promise: a bubble that is 90% confident anywhere within one σ of the anchor');
-const vsExact = (radiusToHold(P_ATTACH, 1) / minRadiusFor(P_ATTACH, 1)) ** 2 - 1;
+const vsExact = (radiusToHold(P_ATTACH, 1, 1) / minRadiusFor(P_ATTACH, 1)) ** 2 - 1;
 w(`needs ${pct(vsExact)} more ground than one that is 90% confident only at the anchor itself.`);
 w();
 w(`Note the baseline. This column divides by the unrounded \`${p4(minRadiusFor(P_ATTACH, 1))}\` of the`);
@@ -267,21 +260,33 @@ w('## Open questions');
 w();
 w('- **What is `σ` in ordinary places?** Unmeasured. M0\'s scatter gate. If it exceeds');
 w('  `R / ' + FLOOR + '` where agents will really sit, v1 becomes picker-first.');
-w('- **Which `R/σ` does v1 target** — the floor (90% at the centre) or 2.602 (90% out to');
-w('  one σ)? Doc 02 implies the former by stating only the floor. The second is what the');
-w('  phrase "90% confident" suggests to a reader.');
+w('- ~~**Which `R/σ` does v1 target?**~~ **Resolved** — both, doing different jobs.');
+w('  `FLOOR = ' + FLOOR + '` stays the gate deciding whether `mode` is `auto`;');
+w('  `R_TARGET = ' + R_TARGET + '` is what agents are sized at. Collapsing the two into one');
+w('  number was the original error: read as a size, the floor builds agents whose attach');
+w('  trigger zone is centimetres wide.');
+const gapAt = (kR: number) => reachOf(P_NOTIFY, kR) - reachOf(P_ATTACH, kR);
 w('- **Does `' + P_NOTIFY + '` put the earcon far enough ahead of attachment?** FG-33');
-w('  sweeps it, and this table says the gap is enormous. At the floor the earcon crosses');
-w('  at `d ≈ ' + p3(reachOf(P_NOTIFY, FLOOR)) + ' σ` but attachment waits until');
-w('  `d ≈ ' + p3(reachOf(P_ATTACH, FLOOR)) + ' σ` — the user hears the chime outside the');
-w('  bubble and must then walk essentially onto the anchor itself before anything');
-w('  attaches. Whether that reads as anticipation or as a broken promise is M4\'s');
-w('  question, but the ratio is a design input, not a tuning detail.');
+w('  sweeps it, and the gap survives `R_TARGET` largely intact:');
+w();
+w('  | sized at | earcon at | attach at | gap |');
+w('  | --- | --- | --- | --- |');
+for (const [label, kR] of [[`gate \`${FLOOR}\``, FLOOR], [`target \`${R_TARGET}\``, R_TARGET]] as const) {
+  w(`  | ${label} | \`${p3(reachOf(P_NOTIFY, kR))} σ\` | \`${p3(reachOf(P_ATTACH, kR))} σ\` | \`${p3(gapAt(kR))} σ\` |`);
+}
+w();
+w('  `R_TARGET` is not the fix here. It grows the **attach zone** by');
+w(`  ${(reachOf(P_ATTACH, R_TARGET) / reachOf(P_ATTACH, FLOOR)).toFixed(1)}×, which is its`);
+w(`  whole purpose, but it closes the earcon gap by only ${pct(1 - gapAt(R_TARGET) / gapAt(FLOOR))}`);
+w('  — the earcon boundary moves outward almost as fast as the attach boundary does. At');
+w(`  σ = 5 m the user still hears the chime ${p3(gapAt(R_TARGET) * 5)} m before anything can`);
+w('  speak. Whether that reads as anticipation or as a broken promise is M4\'s question,');
+w('  and lowering `' + P_NOTIFY + '` is the lever, not the radius.');
 w();
 w('## Sources');
 w();
-w('- `docs/02-bubble-attachment-spec.md` §Containment probability, §Three modes,');
-w('  §Parameters — **stale** on the containment formula; see §3 above.');
+w('- `docs/02-bubble-attachment-spec.md` §Containment probability (corrected by FG-15 —');
+w('  §3 above is what it used to say), §Three modes, §Parameters, G2b.');
 w('- `docs/06-ambient-presence-and-earcons.md` §Trigger and delivery — `' + P_NOTIFY + '`.');
 w('- `db/001_phase1.up.sql` — `agent_bubble` column defaults, pinned to');
 w('  `src/constants.ts` by `test/constants-match-db.test.ts`.');

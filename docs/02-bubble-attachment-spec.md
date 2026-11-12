@@ -57,7 +57,8 @@ Everything in the original description falls out of this for free:
 
 Standing *exactly* on the agent, containment probability is Rayleigh: `P = 1 − exp(−R²/2σ²)`.
 Demanding 90% confidence gives `R ≥ 2.15σ`. This is a floor, not a target — no position on
-earth clears a smaller radius.
+earth clears a smaller radius. **G2b says what the target is**, because this sentence was
+written and then the distinction was quietly dropped everywhere else in the document.
 
 ```
   minimum viable agent radius      1 block = 1 m
@@ -84,34 +85,52 @@ suggests. Measured on the exact integral, at the floor and at the radius that ac
 ```
   where containment is really >= 0.90      █ at or above 0.90   ░ below it
 
-  R = 2.15σ  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
-  R = 2.60σ  ████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░▸
+  R = 2.15σ  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░      the gate
+  R = 2.61σ  ████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░▸  the target
              ├────┼────┼────┼────┼────┼────┼────┼────┼────┤
              0   0.25 0.5 0.75  1   1.25 1.5 1.75  2   2.25   d/σ
-                                 ▸ bar runs on to the bubble edge at 2.60σ
+                                 ▸ bar runs on to the bubble edge at 2.61σ
 
                   0.90 holds to      as a share of
                   d =                the bubble's area
-  R = 2.15σ       0.087σ             0.16%
-  R = 2.60σ       1.000σ             14.8%
+  R = 2.15σ       0.087σ             0.2%
+  R = 2.61σ       1.010σ             15.0%
 
   P at R = 2.15σ:  0.901  0.894  0.872  0.835  0.784  ...  0.404  at d = 2.15σ
-  P at R = 2.60σ:  0.966  0.963  0.951  0.931  0.900  ...  0.593  at d = 2.15σ
+  P at R = 2.61σ:  0.967  0.963  0.952  0.932  0.902  ...  0.596  at d = 2.15σ
                    d/σ=0  0.25   0.5    0.75   1.00
 ```
 
 **Holding 90% out to `d = σ` needs `R ≥ 2.6019σ`** — 21.0% more radius and 46.5% more ground
-than the 2.15 above. Which of the two v1 targets is an open question below, and `M0`'s σ
-survey is its input. The floor stays at 2.15 because it is the honest answer to "is
-auto-attach *possible* here"; it is not the answer to "will the user experience 90%
-confidence inside this bubble".
+than the 2.15 above.
 
-Two further details, pinned in `floor.test.ts` so nobody rediscovers them:
+The consequence is sharper in metres than in σ. At σ = 5 m an agent sized *at* the floor is
+10.8 m across, and its auto-attach trigger zone is a disc **43 cm wide**. GPS with 5 m error
+cannot localise anyone into 43 cm and no pedestrian can aim for it, so auto-attach is
+enabled and never fires. Sized at 2.61σ the same agent is 13.0 m across with a **5.05 m**
+trigger zone — a place a person can stand.
+
+So these are two numbers doing two jobs, and conflating them was the original error:
+
+| | | answers |
+| --- | --- | --- |
+| **Gate** | `FLOOR = 2.15` | *May* this agent auto-attach at all? Below it, 90% is unreachable even standing on the anchor, and §Three modes falls back to the picker. Read by `mode()` |
+| **Target** | `R_TARGET = 2.61` | How big should this agent **be**? Read when a radius is chosen — by the authoring tool, and by `M5` once an anchor has a surveyed σ |
+
+The floor is not wrong and does not move. It is simply a *disqualifier*, and nothing should
+ever be built at it. Both ship in `packages/attach-core`; `floor.test.ts` pins the gate's
+trigger zone below 0.1σ and the target's at or above 1σ, so the distinction fails loudly if
+anyone collapses it again.
+
+Three further details, pinned in `floor.test.ts` so nobody rediscovers them:
 
 - `2.15` rounds **up** from 2.1459660 — conservative, delivers 0.90086 at the centre.
+- `2.61` rounds **up** from 2.6019474, the same direction, deliberately. `2.60` is the
+  tempting round number and falls 3.7 × 10⁻⁴ short of 90%.
 - `1.28` (the far-field `Z90`) rounds **down** from 1.2815516 — optimistic, delivers
-  0.8997274, short by 2.7 × 10⁻⁴. Neither error matters in the field, but the two 90%
-  constants in this document are not rounded consistently.
+  0.8997274, short by 2.7 × 10⁻⁴. It is the odd one out. The error does not matter in the
+  field, but two of the three 90% constants in this document now round one way and one
+  rounds the other.
 
 ### G3 — Attachment bands, open sky (σ = 2 m, R = 8 m)
 
@@ -194,7 +213,8 @@ flowchart TD
 | Earcon threshold | `P ≥ 0.35` | [06](06-ambient-presence-and-earcons.md); same function, lower threshold, so the chime lands in `pulling` by construction |
 | σ source | measured stationary scatter | Platform accuracy labels disagree by ~1.6× |
 | σ fallback | `accuracy / 2.45` | W3C 95%, 2-D Rayleigh, until a measurement exists |
-| Feasibility floor | `R ≥ 2.15σ` | 90% containment standing at the centre — **and only there**, see G2b |
+| Feasibility **gate** | `R ≥ 2.15σ` | 90% containment standing at the centre — **and only there**. Decides whether auto-attach exists; not a size to build at. See G2b |
+| Authoring **target** | `R ≥ 2.61σ` | 90% held out to `d = σ`. What an agent is actually sized at. G2b |
 | Attach distance | `d ≤ R − 1.28σ` | 90% confidence, far-field form |
 | Attach dwell | 2.5 s **(tune)** | Rejects a single lucky fix |
 | Attach speed gate | `< 1.0 m/s` **(tune)** | User slowed or stopped, not walking past |
@@ -380,7 +400,8 @@ type Mode = 'auto' | 'picker' | 'unavailable';
 type State = 'idle' | 'pulling' | 'attached' | 'stretching' | 'cooldown';
 
 const Z90 = 1.28;        // far-field 90% margin
-const FLOOR = 2.15;      // R >= FLOOR * sigma for 90% at the centre
+const FLOOR = 2.15;      // gate:   may this agent auto-attach? 90% at the centre
+const R_TARGET = 2.61;   // target: how big should it be? 90% out to d = sigma (G2b)
 const EXIT_RATIO = 1.6;
 const T_DWELL = 2500, T_EXIT = 5000, T_COOL = 20000;
 const V_ATTACH = 1.0, STEPS_TO_BREAK = 8;
@@ -472,8 +493,8 @@ gate in [09](09-v1-milestones.md) should collect both.
 
 | Question | Why unresolved |
 | --- | --- |
-| **Does v1 target `R ≥ 2.15σ` or `R ≥ 2.60σ`?** | G2b. 2.15 means "90% confident standing on the anchor"; 2.60 means "90% confident anywhere within one σ of it", and costs 46.5% more ground. The second is what a reader hears in "90% confident". Needs `M0`'s σ survey plus a judgement about how much ground an agent may claim — the two answers are not interchangeable and the code currently implements the floor, not the target |
-| **Is the earcon far enough ahead of attachment, or too far?** | At the floor the earcon crosses at `d ≈ 2.30σ` and attachment at `d ≈ 0.09σ`, so the user hears the chime outside the bubble and must then walk essentially onto the anchor. `FG-33` sweeps the 0.35 threshold; `M4` decides whether that reads as anticipation or as a broken promise. Raising `R` toward 2.60σ shrinks the gap as a side effect |
+| ~~Does v1 target `R ≥ 2.15σ` or `R ≥ 2.60σ`?~~ | **Resolved** — both, doing different jobs. The floor stays the *gate* on whether auto-attach exists; `R_TARGET = 2.61` is the *authoring target* agents are sized at. See G2b. Asking which one "v1 targets" was itself the confusion: a disqualifier and a design size are not alternatives |
+| **Is the earcon far enough ahead of attachment, or too far?** | Sized at the target the earcon crosses at `d ≈ 2.81σ` and attachment at `d ≈ 1.01σ` — at σ = 5 m, a chime about **9 m** before anything can speak. `R_TARGET` does not fix this: it grows the attach zone 11.6× but closes the gap by only 19%, because the earcon boundary moves outward nearly as fast. The lever is the 0.35 threshold, which `FG-33` sweeps; `M4` decides whether it reads as anticipation or as a broken promise |
 | ~~Foreground-only~~ | **Resolved** by [03 — Technical Stack](03-technical-stack.md). Going native for on-device inference restores background location and a real pedometer, so the screen need not stay on. G1's step gate now uses `CMPedometer` / Android's step counter rather than hand-rolled accelerometer peak detection |
 | ~~Is the exact integral affordable per tick?~~ | **Resolved by measurement** in `FG-15`: 7.8 µs per call, 78 µs for a ten-agent tick at 1 Hz. This document had assumed it was not, without measuring, and specified a wrong approximation on the strength of that assumption for the project's single most load-bearing function |
 | Who sets `R`? | Authors will inflate it to capture users, and G2 shows large `R` is also the only way to work in poor GPS. Radius is an incentive surface. G2b sharpens this: the honest radius for a given σ is larger than the floor implies |

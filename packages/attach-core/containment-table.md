@@ -51,28 +51,30 @@ Containment is scale-invariant: multiply `d`, `R` and `σ` by the same factor an
 probability does not move. So the whole function is this one table, and section 1 is a
 special case of it. Useful when choosing a radius for a surveyed anchor (M5).
 
-| `d/σ` ↓ `R/σ` → | **1** | **1.635193** | **2.15** | **2.601947** | **3** | **4** | **6** |
+| `d/σ` ↓ `R/σ` → | **1** | **1.635193** | **2.15** | **2.61** | **3** | **4** | **6** |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0.3935 | 0.7373 | 0.9009 | 0.9661 | 0.9889 | 0.9997 | 1.0000 |
-| 0.25 | 0.3841 | 0.7264 | 0.8937 | 0.9625 | 0.9873 | 0.9996 | 1.0000 |
-| 0.5 | 0.3573 | 0.6944 | 0.8720 | 0.9512 | 0.9822 | 0.9993 | 1.0000 |
-| 0.75 | 0.3166 | 0.6432 | 0.8353 | 0.9309 | 0.9724 | 0.9986 | 1.0000 |
-| 1 | 0.2671 | 0.5764 | 0.7837 | 0.9000 | 0.9563 | 0.9971 | 1.0000 |
-| 1.5 | 0.1638 | 0.4154 | 0.6390 | 0.7996 | 0.8962 | 0.9892 | 1.0000 |
-| 2 | 0.0819 | 0.2550 | 0.4594 | 0.6465 | 0.7856 | 0.9659 | 0.9999 |
-| 3 | 0.0108 | 0.0552 | 0.1465 | 0.2806 | 0.4325 | 0.8035 | 0.9980 |
-| 4 | 0.0006 | 0.0052 | 0.0216 | 0.0600 | 0.1259 | 0.4497 | 0.9711 |
+| 0 | 0.3935 | 0.7373 | 0.9009 | 0.9668 | 0.9889 | 0.9997 | 1.0000 |
+| 0.25 | 0.3841 | 0.7264 | 0.8937 | 0.9633 | 0.9873 | 0.9996 | 1.0000 |
+| 0.5 | 0.3573 | 0.6944 | 0.8720 | 0.9521 | 0.9822 | 0.9993 | 1.0000 |
+| 0.75 | 0.3166 | 0.6432 | 0.8353 | 0.9321 | 0.9724 | 0.9986 | 1.0000 |
+| 1 | 0.2671 | 0.5764 | 0.7837 | 0.9015 | 0.9563 | 0.9971 | 1.0000 |
+| 1.5 | 0.1638 | 0.4154 | 0.6390 | 0.8020 | 0.8962 | 0.9892 | 1.0000 |
+| 2 | 0.0819 | 0.2550 | 0.4594 | 0.6496 | 0.7856 | 0.9659 | 0.9999 |
+| 3 | 0.0108 | 0.0552 | 0.1465 | 0.2834 | 0.4325 | 0.8035 | 0.9980 |
+| 4 | 0.0006 | 0.0052 | 0.0216 | 0.0610 | 0.1259 | 0.4497 | 0.9711 |
 | 6 | 0.0000 | 0.0000 | 0.0000 | 0.0002 | 0.0009 | 0.0178 | 0.4666 |
 
 The three named columns:
 
 - **1.635193** — below this the two-regime approximation doc 02 specifies becomes
   non-monotonic. Irrelevant to the shipped function; kept as a landmark.
-- **2.15** — the feasibility floor. 90% at `d = 0` and, as the column shows,
-  nowhere much else.
-- **2.601947** — what holding 90% all the way out to `d = σ` actually costs:
-  21.0% more radius and 46.5% more area than
-  the `2.15` column beside it. Doc 02 did not state this number until FG-15.
+- **2.15** — the feasibility **gate**, `FLOOR`. 90% at `d = 0` and, as the
+  column shows, nowhere much else. It decides whether `mode` is `auto`; it is not a
+  size to build at.
+- **2.61** — the authoring **target**, `R_TARGET`: 90% held all the way out
+  to `d = σ`. Costs 21.0% more radius and
+  46.5% more area than the `2.15` column beside it.
+  Rounded up from 2.6019; `2.60` would fall 3.7e-4 short of 90%.
 
 Scale invariance, checked rather than asserted:
 
@@ -137,8 +139,10 @@ measurable and the fallback is ready if a real device ever disagrees about the c
 
 ## 4. Choosing a radius
 
-What M5 needs once a real anchor has a surveyed `σ`. `minRadiusFor` inverts the
-centre probability; the third column is the honest version of the same question.
+What M5 needs once a real anchor has a surveyed `σ`. `minRadiusFor(p, σ)` inverts the
+centre probability; `radiusToHold(p, reach, σ)` is the honest version of the same
+question, and the third column is it at `reach = 1`. The `0.9` row of that column is
+where `R_TARGET` comes from.
 
 | target P at centre | `R/σ` | `R/σ` to hold it out to `d = σ` | cost in area |
 | --- | --- | --- | --- |
@@ -163,21 +167,31 @@ two numbers; `floor.test.ts` pins both so neither drifts into the other's place.
 
 - **What is `σ` in ordinary places?** Unmeasured. M0's scatter gate. If it exceeds
   `R / 2.15` where agents will really sit, v1 becomes picker-first.
-- **Which `R/σ` does v1 target** — the floor (90% at the centre) or 2.602 (90% out to
-  one σ)? Doc 02 implies the former by stating only the floor. The second is what the
-  phrase "90% confident" suggests to a reader.
+- ~~**Which `R/σ` does v1 target?**~~ **Resolved** — both, doing different jobs.
+  `FLOOR = 2.15` stays the gate deciding whether `mode` is `auto`;
+  `R_TARGET = 2.61` is what agents are sized at. Collapsing the two into one
+  number was the original error: read as a size, the floor builds agents whose attach
+  trigger zone is centimetres wide.
 - **Does `0.35` put the earcon far enough ahead of attachment?** FG-33
-  sweeps it, and this table says the gap is enormous. At the floor the earcon crosses
-  at `d ≈ 2.302 σ` but attachment waits until
-  `d ≈ 0.087 σ` — the user hears the chime outside the
-  bubble and must then walk essentially onto the anchor itself before anything
-  attaches. Whether that reads as anticipation or as a broken promise is M4's
-  question, but the ratio is a design input, not a tuning detail.
+  sweeps it, and the gap survives `R_TARGET` largely intact:
+
+  | sized at | earcon at | attach at | gap |
+  | --- | --- | --- | --- |
+  | gate `2.15` | `2.302 σ` | `0.087 σ` | `2.215 σ` |
+  | target `2.61` | `2.806 σ` | `1.010 σ` | `1.796 σ` |
+
+  `R_TARGET` is not the fix here. It grows the **attach zone** by
+  11.6×, which is its
+  whole purpose, but it closes the earcon gap by only 18.9%
+  — the earcon boundary moves outward almost as fast as the attach boundary does. At
+  σ = 5 m the user still hears the chime 8.978 m before anything can
+  speak. Whether that reads as anticipation or as a broken promise is M4's question,
+  and lowering `0.35` is the lever, not the radius.
 
 ## Sources
 
-- `docs/02-bubble-attachment-spec.md` §Containment probability, §Three modes,
-  §Parameters — **stale** on the containment formula; see §3 above.
+- `docs/02-bubble-attachment-spec.md` §Containment probability (corrected by FG-15 —
+  §3 above is what it used to say), §Three modes, §Parameters, G2b.
 - `docs/06-ambient-presence-and-earcons.md` §Trigger and delivery — `0.35`.
 - `db/001_phase1.up.sql` — `agent_bubble` column defaults, pinned to
   `src/constants.ts` by `test/constants-match-db.test.ts`.

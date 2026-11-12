@@ -45,15 +45,25 @@ const MIRRORS: Record<string, keyof typeof constants> = {
 };
 
 /**
- * Constants that deliberately have no column.
+ * Constants that deliberately have no column, each with the reason it has none.
  *
- * `P_ATTACH` is the only one, and it is absent because it is not a tunable — it is the
- * definition of attachment that `floor_ratio` and `z_attach` are *derived from*
- * (`floor.test.ts` asserts both derivations). Storing it per agent would let an agent
- * claim a different meaning for "attached", which is exactly the thing doc 02 §Three
- * modes fixes globally.
+ * A reason is required rather than a bare name, because "not stored" is otherwise an
+ * unfalsifiable escape hatch: anything can be dropped in to make the test pass. Both
+ * entries below are **policy** — true of the product, not of an agent — and storing
+ * either per agent would let one agent redefine a term the rest of the system shares.
  */
-const NOT_STORED = new Set(['P_ATTACH']);
+const NOT_STORED: Record<string, string> = {
+  P_ATTACH:
+    'not a tunable but the definition of attachment, which floor_ratio and z_attach are ' +
+    'derived *from* (floor.test.ts asserts both derivations). Per-agent storage would let ' +
+    'an agent claim its own meaning for "attached" — the thing doc 02 §Three modes fixes ' +
+    'globally.',
+  R_TARGET:
+    'consumed when an agent\'s radius is chosen and never read again — what persists is ' +
+    'the resulting radius. A per-agent copy would be the provenance of a decision already ' +
+    'made, and it would drift from the radius it supposedly explains the moment anyone ' +
+    'edited one without the other.',
+};
 
 /** Parse the `create table agent_bubble (...)` block's column defaults. */
 function parseBubbleDefaults(): Map<string, number> {
@@ -117,12 +127,22 @@ test('no constant is missing an agent_bubble column', () => {
     (k) => typeof (constants as Record<string, unknown>)[k] === 'number',
   );
   const mirrored = new Set(Object.values(MIRRORS) as string[]);
-  const orphans = numeric.filter((k) => !mirrored.has(k) && !NOT_STORED.has(k));
+  const orphans = numeric.filter((k) => !mirrored.has(k) && !(k in NOT_STORED));
   assert.deepEqual(
     orphans,
     [],
     `${orphans.join(', ')} exist in code with no agent_bubble column and no exemption`,
   );
+
+  // and an exemption must name a constant that still exists, or it silently licenses
+  // nothing while looking like it licenses something
+  const stale = Object.keys(NOT_STORED).filter((k) => !numeric.includes(k));
+  assert.deepEqual(stale, [], `NOT_STORED exempts ${stale.join(', ')}, which no longer exist`);
+
+  // every exemption carries a real reason, not a placeholder
+  for (const [name, reason] of Object.entries(NOT_STORED)) {
+    assert.ok(reason.length > 40, `the exemption for ${name} does not say why`);
+  }
 });
 
 test('the count is thirteen, and both files say so', () => {

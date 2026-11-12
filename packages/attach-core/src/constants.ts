@@ -1,11 +1,15 @@
 /**
  * Doc 02 §Parameters, in one place.
  *
- * These are the same thirteen numbers that `agent_bubble` carries as column defaults in
+ * Thirteen of these are the numbers `agent_bubble` carries as column defaults in
  * `db/001_phase1.up.sql`. Two copies of a number drift, and it has already happened twice
  * in this repo. So `constants-match-db.test.ts` reads the migration as *text* and asserts
  * every value here equals the column default there, in both directions. Reading a .sql
  * file is not importing a database driver, so `attach-core` stays pure.
+ *
+ * The other two — {@link P_ATTACH} and {@link R_TARGET} — are policy, not per-agent
+ * knobs, and that test holds an explicit exemption with a reason for each. A constant that
+ * is neither mirrored nor exempted fails the suite.
  *
  * Seven of these are marked **(tune)** in doc 02 and are starting hypotheses, not
  * results. None has been measured on hardware. Anything that reads them should read
@@ -30,8 +34,32 @@ export const Z90 = 1.28;
 /**
  * Feasibility floor: `R >= FLOOR * sigma` gives 90% containment standing at the centre.
  * Below it, auto-attach does not exist and doc 02 §Three modes falls back to the picker.
+ *
+ * **This is a gate, not a target.** It answers "is auto-attach possible here", and it
+ * answers it about a single point — the centre. An agent sized *at* the floor has a
+ * 90%-confident region reaching `d = 0.087 sigma`: at sigma = 5 m that is a trigger zone
+ * 43 cm wide, which no GPS can resolve and no pedestrian can aim for. Size agents with
+ * {@link R_TARGET}; use this only to decide whether `mode` is `auto` at all.
  */
 export const FLOOR = 2.15;
+
+/**
+ * Authoring target: `R >= R_TARGET * sigma` holds 90% containment out to `d = sigma`.
+ *
+ * What {@link FLOOR} sounds like it promises but does not. The floor is 90% confident if
+ * the user stands exactly on the anchor; this is 90% confident anywhere within one sigma
+ * of it — which is where the user will actually be, sigma being the width of the error
+ * that put them there. Costs 21.0% more radius and 46.5% more ground than the floor.
+ *
+ * Rounded **up** from 2.6019474, deliberately: rounding down to 2.60 falls 3.7e-4 short
+ * of 90% and repeats {@link Z90}'s mistake. Both 90% constants now err the same way.
+ *
+ * Not an `agent_bubble` column, because it is consumed when an agent's radius is chosen
+ * and never read again — the radius itself is what persists. See
+ * `constants-match-db.test.ts` §NOT_STORED. M5 is the first consumer, once a real anchor
+ * has a surveyed sigma.
+ */
+export const R_TARGET = 2.61;
 
 /** Handover hysteresis — easy in, hard out. Break beyond `EXIT_RATIO * R`. (tune) */
 export const EXIT_RATIO = 1.6;

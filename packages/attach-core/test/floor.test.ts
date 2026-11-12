@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { containment, minRadiusFor, mode } from '../src/containment.ts';
+import { containment, minRadiusFor, mode, radiusToHold } from '../src/containment.ts';
 import { phi, phiInverse } from '../src/normal.ts';
-import { FLOOR, Z90, P_ATTACH, SIGMA_MAX_M } from '../src/constants.ts';
+import { FLOOR, R_TARGET, Z90, P_ATTACH, SIGMA_MAX_M } from '../src/constants.ts';
 
 /**
  * Doc 02 states two constants derived from the same 90% figure, by two different routes,
@@ -12,18 +12,6 @@ import { FLOOR, Z90, P_ATTACH, SIGMA_MAX_M } from '../src/constants.ts';
  * Both constants are *rounded*, and they round in opposite directions, which matters
  * because one guards attachment and the other sizes the uncertainty estimate.
  */
-
-/** Smallest R/sigma holding `p` containment all the way out to `d = k * sigma`. */
-function radiusToHold(p: number, k: number): number {
-  let lo = 0.25;
-  let hi = 20;
-  for (let i = 0; i < 200; i++) {
-    const mid = (lo + hi) / 2;
-    if (containment(k, mid, 1) < p) lo = mid;
-    else hi = mid;
-  }
-  return hi;
-}
 
 test('FLOOR is the Rayleigh inversion of P_ATTACH, rounded up', () => {
   const exact = minRadiusFor(P_ATTACH, 1);
@@ -95,10 +83,10 @@ test('the floor guarantees 90% at the centre and essentially nowhere else', () =
 });
 
 test('holding 90% out to one sigma needs R = 2.6019 sigma, not 2.15', () => {
-  // The number M5 should actually use if the intent is "90% confident anywhere a user
-  // plausibly stands", rather than "90% confident if they stand on the exact anchor".
-  // A real cost, and a decision for Anton once M0 reports what sigma is in ordinary places.
-  const needed = radiusToHold(P_ATTACH, 1);
+  // The number an author should actually size against if the intent is "90% confident
+  // anywhere a user plausibly stands", rather than "90% confident if they stand on the
+  // exact anchor". Shipped as `R_TARGET`, pinned in the test below.
+  const needed = radiusToHold(P_ATTACH, 1, 1);
   assert.ok(
     Math.abs(needed - 2.601947) < 1e-5,
     `need R = ${needed.toFixed(6)} sigma, expected 2.601947`,
@@ -128,7 +116,7 @@ test('holding 90% out to one sigma needs R = 2.6019 sigma, not 2.15', () => {
     [1.0, 2.601947],
   ];
   for (const [k, expected] of table) {
-    const got = radiusToHold(P_ATTACH, k);
+    const got = radiusToHold(P_ATTACH, k, 1);
     assert.ok(
       Math.abs(got - expected) < 1e-5,
       `hold 0.90 to d=${k} sigma: got ${got.toFixed(6)}, expected ${expected}`,
@@ -143,6 +131,76 @@ test('holding 90% out to one sigma needs R = 2.6019 sigma, not 2.15', () => {
     );
   }
 });
+
+test('radiusToHold at reach = 0 is minRadiusFor, to the last digit', () => {
+  // The bisection has no closed form to check against in general, but at reach = 0 it
+  // does: that is exactly the Rayleigh inversion `minRadiusFor` computes directly. If the
+  // search converges on something else there, it is wrong everywhere else too.
+  for (const p of [0.1, 0.35, 0.5, 0.9, 0.99]) {
+    for (const sigma of [1, 5, 13.7]) {
+      const searched = radiusToHold(p, 0, sigma);
+      const closedForm = minRadiusFor(p, sigma);
+      assert.ok(
+        Math.abs(searched - closedForm) < 1e-9,
+        `p=${p} sigma=${sigma}: searched ${searched}, closed form ${closedForm}`,
+      );
+    }
+  }
+
+  // and it scales with sigma the way every other length here does
+  assert.ok(Math.abs(radiusToHold(0.9, 1, 5) - 5 * radiusToHold(0.9, 1, 1)) < 1e-9);
+});
+
+test('R_TARGET holds 90% out to one sigma, and rounds up to do it', () => {
+  // The direct statement of what R_TARGET means, evaluated rather than searched for: an
+  // agent sized at R_TARGET * sigma is at least 90% confident about a user standing one
+  // sigma off the anchor. No bisection involved, so this does not merely re-derive the
+  // constant from the same routine that produced it.
+  const delivered = containment(1, R_TARGET, 1);
+  assert.ok(delivered >= P_ATTACH, `R_TARGET delivers ${delivered} at d = sigma`);
+  assert.ok(
+    Math.abs(delivered - 0.9015231) < 1e-6,
+    `R_TARGET delivers ${delivered}, expected 0.9015231`,
+  );
+
+  // Rounded **up**, the same direction as FLOOR and deliberately not Z90's direction.
+  // 2.60 is the tempting round number and it falls 3.7e-4 short — the identical mistake,
+  // caught before it shipped this time.
+  const exact = radiusToHold(P_ATTACH, 1, 1);
+  assert.ok(R_TARGET > exact, `R_TARGET ${R_TARGET} undercuts the exact ${exact}`);
+  assert.ok(containment(1, 2.6, 1) < P_ATTACH, '2.60 should fall short, or the point is moot');
+
+  // and it is a target, strictly above the gate — the distinction the constant exists for
+  assert.ok(R_TARGET > FLOOR, 'the authoring target must exceed the feasibility gate');
+});
+
+test('an agent sized at the floor has a trigger zone no GPS can resolve', () => {
+  // The practical consequence of FLOOR being a centre criterion, in metres rather than in
+  // sigma, because that is the form in which it is alarming. Sizing at the floor leaves a
+  // zone the user cannot be localised into, so auto-attach is enabled and never fires.
+  // This is the argument for R_TARGET existing at all; if it ever stops holding, the
+  // recommendation in doc 02 G2b needs revisiting.
+  for (const sigma of [2, 5, 8]) {
+    const atFloor = reachOf(P_ATTACH, FLOOR * sigma, sigma);
+    const atTarget = reachOf(P_ATTACH, R_TARGET * sigma, sigma);
+    assert.ok(atFloor < 0.1 * sigma, `floor zone is ${atFloor.toFixed(2)} m at sigma=${sigma}`);
+    assert.ok(atTarget >= sigma, `target zone is ${atTarget.toFixed(2)} m at sigma=${sigma}`);
+    // an order of magnitude apart, which is the whole finding
+    assert.ok(atTarget / atFloor > 10, `only ${(atTarget / atFloor).toFixed(1)}x at sigma=${sigma}`);
+  }
+});
+
+/** Largest distance in metres at which containment is still at least `p`. */
+function reachOf(p: number, R: number, sigma: number): number {
+  let lo = 0;
+  let hi = R + 10 * sigma;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    if (containment(mid, R, sigma) >= p) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
 
 test('doc 02 derived the floor from the one point where its approximation is exact', () => {
   // Why the floor is sound even though the formula it came from is not. The two-regime
