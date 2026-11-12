@@ -1,0 +1,14 @@
+{
+  "name": "@flowgen/survey",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "M0's sigma-scatter measurement. One page, no build, no network after load.",
+  "dependencies": {
+    "@flowgen/attach-core": "*"
+  },
+  "scripts": {
+    "serve": "node --no-warnings=ExperimentalWarning serve.ts",
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'"
+  }
+}

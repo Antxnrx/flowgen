@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='none' stroke='%235eead4'/%3E%3Ccircle cx='8' cy='8' r='1.5' fill='%235eead4'/%3E%3C/svg%3E">
+<title>FlowGen · σ survey</title>
+<style>
+  :root{
+    --bg:#0a0b0d; --panel:#131519; --line:#23262c; --ink:#f2f3f5; --dim:#8b919c;
+    --ok:#5eead4; --warn:#fbbf24; --bad:#f87171; --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-text-size-adjust:100%}
+  body{padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 24px)}
+  h1{font-size:15px;font-weight:600;letter-spacing:.02em;margin:18px 0 2px}
+  h1 span{color:var(--dim);font-weight:400}
+  .sub{color:var(--dim);font-size:12.5px;margin:0 0 16px}
+
+  fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:var(--panel)}
+  legend{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding:0 6px}
+  label{display:block;color:var(--dim);font-size:11.5px;margin:0 0 4px}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1;min-width:0}
+  input,select{width:100%;background:#0a0b0d;color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;padding:10px;font:14px/1 var(--mono);appearance:none}
+  input:focus,select:focus{outline:none;border-color:var(--ok)}
+
+  .bar{display:flex;gap:10px;margin:0 0 14px}
+  button{flex:1;border:0;border-radius:11px;padding:14px 10px;font:600 15px/1 system-ui;
+    background:#1d2026;color:var(--ink)}
+  button:disabled{opacity:.35}
+  #go{background:var(--ok);color:#06241f}
+  #go.on{background:var(--bad);color:#2a0d0d}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+  .cell{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+  .cell.wide{grid-column:1/-1}
+  /* No text-transform: uppercase turns every σ in a label into Σ, which is a
+     different quantity. The labels are written in the case they should render. */
+  .k{color:var(--dim);font-size:10.5px;letter-spacing:.07em}
+  .v{font:600 26px/1.15 var(--mono);font-variant-numeric:tabular-nums;margin-top:5px;
+    overflow:hidden;text-overflow:ellipsis}
+  .v.sm{font-size:19px}
+  .e{font-size:11px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+
+  canvas{width:100%;aspect-ratio:1;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;display:block;margin:0 0 12px}
+  #msg{font:12.5px/1.5 var(--mono);color:var(--warn);min-height:19px;margin:0 0 12px;
+    white-space:pre-wrap;word-break:break-word}
+  .note{color:var(--dim);font-size:11.5px;line-height:1.55}
+</style>
+</head>
+<body>
+
+<h1>FlowGen <span>· σ survey</span></h1>
+<p class="sub">Stand still. Keep the screen on and this tab in front. Ten minutes per site.</p>
+
+<fieldset>
+  <legend>Site</legend>
+  <div class="row" style="margin-bottom:10px">
+    <div><label for="site">Label</label><input id="site" value="site-1" autocapitalize="none" autocomplete="off"></div>
+    <div><label for="env">Environment</label><select id="env">
+      <option value="open_sky">open sky</option>
+      <option value="tree_cover">tree cover</option>
+      <option value="urban_canyon">between buildings</option>
+      <option value="indoor">indoor</option>
+    </select></div>
+  </div>
+  <div class="row">
+    <div><label for="targetR">Intended agent radius R (m)</label><input id="targetR" type="number" inputmode="decimal" value="8" min="0.5" step="0.5"></div>
+  </div>
+</fieldset>
+
+<div class="bar">
+  <button id="go">Start</button>
+  <button id="save" disabled>Save / Share</button>
+</div>
+
+<div id="msg"></div>
+
+<div class="grid">
+  <div class="cell"><div class="k">FIXES</div><div class="v" id="n">—</div><div class="e" id="rate">&nbsp;</div></div>
+  <div class="cell"><div class="k">ELAPSED</div><div class="v" id="elapsed">—</div><div class="e">target 10:00</div></div>
+
+  <div class="cell"><div class="k">σ MEASURED</div><div class="v" id="sigma">—</div><div class="e" id="sigmaU">&nbsp;</div></div>
+  <div class="cell"><div class="k">VERDICT FOR R</div><div class="v sm" id="verdict">—</div><div class="e" id="verdictE">&nbsp;</div></div>
+
+  <div class="cell"><div class="k">R = 2.61σ</div><div class="v" id="rtarget">—</div><div class="e">authoring size for this σ</div></div>
+  <div class="cell"><div class="k">σ CEILING FOR R</div><div class="v" id="sigmamax">—</div><div class="e">R / 2.15</div></div>
+
+  <div class="cell"><div class="k">ACCURACY ÷ σ</div><div class="v" id="ratio">—</div><div class="e" id="ratioE">W3C 95% ⇒ 2.45 · 1σ ⇒ 1.00</div></div>
+  <div class="cell"><div class="k">AXIS RATIO</div><div class="v" id="axis">—</div><div class="e" id="axisE">isotropic ⇒ 1.00 · kill &gt; 1.50</div></div>
+
+  <div class="cell"><div class="k">d₉₀ ÷ σ</div><div class="v" id="d90">—</div><div class="e" id="d90E">Rayleigh ⇒ 2.146</div></div>
+  <div class="cell"><div class="k">REPORTED ACCURACY</div><div class="v" id="acc">—</div><div class="e" id="accE">median</div></div>
+</div>
+
+<canvas id="plot" width="700" height="700"></canvas>
+
+<p class="note">
+  Rings: 1σ, the 90% Rayleigh ring at 2.146σ, and the intended radius R.
+  Nothing leaves the phone — the page makes no network request after it loads, and every fix
+  is mirrored to this browser's local storage as it arrives.
+</p>
+
+<script type="module">
+// The arithmetic lives in survey-math.js so a test can import the same file the
+// browser loads. This script is the screen and nothing else.
+import {
+  FLOOR, R_TARGET, SIGMA_FALLBACK_DIV, RAYLEIGH_D90, summarise, verdict,
+} from './survey-math.js';
+
+const GEO_OPTS = { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 };
+
+// --- state ----------------------------------------------------------------
+const S = { on: false, watch: null, fixes: [], t0: null, t1: null, lock: null, lastStamp: -1 };
+const $ = (id) => document.getElementById(id);
+const say = (t, cls = 'warn') => { $('msg').textContent = t; $('msg').className = cls; };
+
+function storeKey() { return 'flowgen.survey.' + ($('site').value || 'site-1'); }
+
+function snapshot() {
+  const c = summarise(S.fixes);
+  return {
+    schema: 'flowgen.survey.v1',
+    site: $('site').value,
+    environment: $('env').value,
+    intended_radius_m: Number($('targetR').value),
+    started_at: S.t0 ? new Date(S.t0).toISOString() : null,
+    ended_at: S.t1 ? new Date(S.t1).toISOString() : null,
+    accuracy_convention: 'unknown',   // falsification test 2 decides this, not the page
+    device: {
+      user_agent: navigator.userAgent,
+      platform: navigator.platform ?? null,
+      dpr: window.devicePixelRatio,
+      screen: screen.width + 'x' + screen.height,
+      language: navigator.language,
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
+    geolocation_options: GEO_OPTS,
+    // Convenience only. Everything here is recomputed from `fixes` on the
+    // laptop; if the two ever disagree, `fixes` is the measurement.
+    derived: c && {
+      n: c.n, sigma_m: c.sigma, sigma_unbiased_m: c.sigmaUnbiased,
+      sigma_major_m: c.major, sigma_minor_m: c.minor, axis_ratio: c.axisRatio,
+      d90_over_sigma: c.d90OverSigma, accuracy_median_m: c.accMedian,
+      accuracy_over_sigma: c.accOverSigma, r_target_m: R_TARGET * c.sigma,
+    },
+    fixes: S.fixes,
+  };
+}
+
+function onFix(pos) {
+  if (pos.timestamp === S.lastStamp) return;     // some engines re-deliver the same fix
+  S.lastStamp = pos.timestamp;
+  const c = pos.coords;
+  S.fixes.push({
+    t: new Date(pos.timestamp).toISOString(),
+    lat: c.latitude, lon: c.longitude,
+    accuracy_m: c.accuracy,
+    // W3C allows null; iOS reports -1 for "no speed". Both mean unknown, and
+    // doc 02's G3 speed gate treats unknown as "do not attach".
+    speed_mps: (c.speed === null || c.speed === undefined || c.speed < 0) ? null : c.speed,
+    heading: (c.heading === null || c.heading === undefined || Number.isNaN(c.heading)) ? null : c.heading,
+    altitude_m: c.altitude ?? null,
+    altitude_accuracy_m: c.altitudeAccuracy ?? null,
+  });
+  if (S.fixes.length % 5 === 0) {
+    try { localStorage.setItem(storeKey(), JSON.stringify(snapshot())); } catch {}
+  }
+  say('', 'note');
+  render();
+}
+
+function onErr(e) {
+  const how = { 1: 'permission denied', 2: 'position unavailable', 3: 'timed out' }[e.code] || 'error';
+  say('geolocation ' + how + ' — ' + e.message + '\nfixes so far are still held; press Save.');
+}
+
+async function start() {
+  if (!('geolocation' in navigator)) return say('this browser has no geolocation API');
+  if (!window.isSecureContext) return say('not a secure context — geolocation needs https, not a LAN http:// address');
+  S.on = true; S.fixes = []; S.t0 = Date.now(); S.t1 = null; S.lastStamp = -1;
+  $('go').textContent = 'Stop'; $('go').classList.add('on'); $('save').disabled = false;
+  for (const el of ['site', 'env']) $(el).disabled = true;
+  say('waiting for the first fix…');
+  try { S.lock = await navigator.wakeLock.request('screen'); } catch { /* iOS < 16.4, or denied */ }
+  S.watch = navigator.geolocation.watchPosition(onFix, onErr, GEO_OPTS);
+}
+
+function stop() {
+  S.on = false; S.t1 = Date.now();
+  if (S.watch !== null) navigator.geolocation.clearWatch(S.watch);
+  S.watch = null;
+  S.lock?.release().catch(() => {}); S.lock = null;
+  $('go').textContent = 'Start'; $('go').classList.remove('on');
+  for (const el of ['site', 'env']) $(el).disabled = false;
+  try { localStorage.setItem(storeKey(), JSON.stringify(snapshot())); } catch {}
+  say(S.fixes.length + ' fixes held. Save / Share now.', 'note');
+}
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && S.on && !S.lock) {
+    try { S.lock = await navigator.wakeLock.request('screen'); } catch {}
+  }
+});
+
+$('go').onclick = () => (S.on ? stop() : start());
+
+$('save').onclick = async () => {
+  if (S.on) stop();
+  const json = JSON.stringify(snapshot(), null, 1);
+  const name = `survey-${$('site').value}-${$('env').value}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`;
+  const file = new File([json], name, { type: 'application/json' });
+  // Share first: on iOS it is the only route that reaches AirDrop, which is the
+  // fastest way to the laptop. Download is the Android/desktop path.
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch { /* cancelled */ }
+  }
+  const url = URL.createObjectURL(file);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+
+// --- render ---------------------------------------------------------------
+const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '—');
+function grade(el, value, good, warn) {
+  el.className = 'v' + (el.classList.contains('sm') ? ' sm' : '') +
+    (!Number.isFinite(value) ? '' : good(value) ? ' ok' : warn(value) ? ' warn' : ' bad');
+}
+
+function render() {
+  const c = summarise(S.fixes);
+  const R = Number($('targetR').value) || 0;
+  const secs = S.t0 ? ((S.t1 ?? Date.now()) - S.t0) / 1000 : 0;
+
+  $('n').textContent = S.fixes.length || '—';
+  $('rate').textContent = secs > 1 ? fmt(S.fixes.length / secs, 2) + ' Hz' : ' ';
+  $('elapsed').textContent = S.t0
+    ? String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(Math.floor(secs % 60)).padStart(2, '0')
+    : '—';
+  $('sigmamax').textContent = R ? fmt(R / FLOOR) + ' m' : '—';
+
+  if (!c) { draw(null, R); return; }
+
+  $('sigma').textContent = fmt(c.sigma) + ' m';
+  grade($('sigma'), c.sigma, v => R && v <= R / FLOOR, () => true);
+  $('sigmaU').textContent = 'n−1 form: ' + fmt(c.sigmaUnbiased) + ' m';
+
+  $('rtarget').textContent = fmt(R_TARGET * c.sigma) + ' m';
+
+  const v = verdict(R, c.sigma);
+  $('verdict').textContent = { auto: 'auto-attach', picker: 'picker only' }[v] ?? v;
+  $('verdict').className = 'v sm ' + ({ auto: 'ok', picker: 'warn' }[v] ?? 'bad');
+  $('verdictE').textContent = v === 'auto'
+    ? `R ≥ 2.15σ holds (${fmt(R)} ≥ ${fmt(FLOOR * c.sigma)})`
+    : `needs R ≥ ${fmt(FLOOR * c.sigma)} m, or σ ≤ ${fmt(R / FLOOR)} m`;
+
+  $('ratio').textContent = fmt(c.accOverSigma);
+  grade($('ratio'), c.accOverSigma, x => Math.abs(x - SIGMA_FALLBACK_DIV) < 0.4, x => x > 0.7);
+  $('ratioE').textContent = `W3C 95% ⇒ ${fmt(SIGMA_FALLBACK_DIV)} · 1σ ⇒ 1.00`;
+
+  $('axis').textContent = Number.isFinite(c.axisRatio) ? fmt(c.axisRatio) : '∞';
+  grade($('axis'), c.axisRatio, v => v < 1.25, v => v < 1.5);
+  $('axisE').textContent = `σ ${fmt(c.major, 1)} × ${fmt(c.minor, 1)} m · kill > 1.50`;
+
+  $('d90').textContent = fmt(c.d90OverSigma);
+  grade($('d90'), c.d90OverSigma, v => Math.abs(v - RAYLEIGH_D90) < 0.25, v => Math.abs(v - RAYLEIGH_D90) < 0.5);
+  $('d90E').textContent = 'Rayleigh ⇒ ' + fmt(RAYLEIGH_D90, 3);
+
+  $('acc').textContent = fmt(c.accMedian, 1) + ' m';
+  $('accE').textContent = 'median of what the API claims';
+
+  draw(c, R);
+}
+
+function draw(c, R) {
+  const cv = $('plot'), g = cv.getContext('2d');
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const size = cv.clientWidth || 340;
+  if (cv.width !== Math.round(size * dpr)) { cv.width = cv.height = Math.round(size * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, size, size);
+
+  const cxp = size / 2, cyp = size / 2;
+  const span = Math.max(c ? c.dMax * 1.15 : 1, R * 1.1, 1);
+  const k = (size / 2 - 14) / span;
+
+  const ring = (r, label, colour, dash) => {
+    if (!(r > 0) || r * k > size) return;
+    g.beginPath(); g.setLineDash(dash); g.strokeStyle = colour; g.lineWidth = 1;
+    g.arc(cxp, cyp, r * k, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.font = '11px ui-monospace,monospace';
+    // a plate behind the label, or it is unreadable against the scatter
+    const w = g.measureText(label).width;
+    g.fillStyle = 'rgba(19,21,25,.85)';
+    g.fillRect(cxp + 3, cyp - r * k - 14, w + 6, 14);
+    g.fillStyle = colour;
+    g.fillText(label, cxp + 6, cyp - r * k - 4);
+  };
+
+  g.strokeStyle = '#23262c'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(cxp, 8); g.lineTo(cxp, size - 8);
+  g.moveTo(8, cyp); g.lineTo(size - 8, cyp); g.stroke();
+
+  // Points first. The 1σ ring sits in the densest part of the cloud, so drawing
+  // the rings underneath buries the one ring the eye most needs to find.
+  if (c) {
+    g.fillStyle = 'rgba(94,234,212,.5)';
+    for (const p of c.pts) {
+      g.beginPath();
+      g.arc(cxp + (p.x - c.cx) * k, cyp - (p.y - c.cy) * k, 1.7, 0, Math.PI * 2);
+      g.fill();
+    }
+    ring(c.sigma, '1σ', '#e5e7eb', [4, 4]);
+    ring(c.sigma * RAYLEIGH_D90, '90%', '#9ca3af', [4, 4]);
+  }
+  ring(R, 'R', '#fbbf24', []);
+}
+
+// Restore an interrupted run rather than losing it to a reload.
+(() => {
+  try {
+    const prev = JSON.parse(localStorage.getItem(storeKey()) || 'null');
+    if (prev?.fixes?.length) {
+      S.fixes = prev.fixes;
+      S.t0 = prev.started_at ? Date.parse(prev.started_at) : null;
+      S.t1 = prev.ended_at ? Date.parse(prev.ended_at) : Date.now();
+      $('env').value = prev.environment ?? 'open_sky';
+      $('save').disabled = false;
+      say('recovered ' + prev.fixes.length + ' fixes from a previous run on this label — Save them, or Start to overwrite.');
+    }
+  } catch {}
+  for (const el of ['targetR', 'site']) $(el).addEventListener('input', render);
+  addEventListener('resize', render);
+  setInterval(() => { if (S.on) render(); }, 1000);
+  render();
+})();
+</script>
+</body>
+</html>

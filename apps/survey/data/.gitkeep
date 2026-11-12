@@ -1,0 +1,3 @@
+Measured survey runs land here as survey-<site>-<environment>-<stamp>.json.
+They are committed: doc 09's M0 is done when a gate row carries a date, a device
+and a value, and a value with no fixes behind it is a claim again.

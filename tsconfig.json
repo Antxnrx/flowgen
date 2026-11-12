@@ -20,7 +20,21 @@
 
     "noEmit": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+
+    // apps/survey ships survey-math.js as plain JavaScript, because a browser has
+    // to load that file verbatim and nothing in this repo emits. allowJs lets the
+    // test import it with inferred types rather than `any`. checkJs stays off:
+    // noUncheckedIndexedAccess against hand-written JS is all noise, no signal.
+    "allowJs": true,
+    "checkJs": false
   },
-  "include": ["packages/*/src/**/*.ts", "packages/*/test/**/*.ts", "packages/*/tools/**/*.ts"]
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/test/**/*.ts",
+    "packages/*/tools/**/*.ts",
+    "apps/*/*.ts",
+    "apps/*/*.js",
+    "apps/*/test/**/*.ts"
+  ]
 }

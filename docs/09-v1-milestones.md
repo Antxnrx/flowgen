@@ -106,7 +106,7 @@ parallel is precisely what having two builders is for.
       │                 M3 ████
       │          M2 ██
       │      M1 █
-      │  M0 ▏   ← the σ test lives here: one phone, one afternoon, zero code
+      │  M0 ▏   ← the σ test lives here: one phone, one afternoon, one page
       └──────────────────────────────────────────────────────────────────►
          earliest                                                   latest
 
@@ -121,6 +121,19 @@ parallel is precisely what having two builders is for.
 This is the whole argument for moving the σ measurement forward. It is also the reason M0
 contains a *measurement with no deliverable* — there is no code at the end of it, only a
 number, and the number is allowed to end the project.
+
+That still holds, but the graph above said **zero code** until
+[`apps/survey`](../apps/survey/README.md) was built, and it was wrong in a way worth
+recording. σ alone is zero code: any GPS-logger app exports fixes, and the scatter can be
+computed afterwards from any of them. What is *not* zero code is falsification test **2** —
+*reported versus actual accuracy* — because it asks what the **W3C geolocation API** claims,
+and a logger app reads the platform's native API instead. The two report accuracy on
+conventions about 1.6× apart, which is the entire question. Collecting the number FlowGen
+will actually consume means running FlowGen's own API, and that is a page.
+
+The deliverable claim survives intact: `apps/survey` is an **instrument**, not a milestone
+output. Nothing in M1–M6 imports it, and if σ comes back fatal it is thrown away with the
+rest of auto-attach.
 
 ### G4 — The assumption ledger: what each milestone is permitted to assume
 
