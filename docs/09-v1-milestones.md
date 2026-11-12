@@ -190,7 +190,7 @@ Which agent takes which track is Anton's call, and the labels make it reversible
 
 | ID | Milestone | What it proves | Exit criterion — a demonstration, not a checklist | Tickets | Size |
 | --- | --- | --- | --- | --- | --- |
-| **M0** | **Gates** | That the five numbers the rest of v1 assumes are real numbers | Six rows in doc 09's gate ledger carry a date, a device and a value. Every one is also written back into the doc that assumed it | `FG-10` `FG-11` `FG-12` `FG-13` `FG-34` + **σ ticket (new)** | 3–5 d, spread |
+| **M0** | **Gates** | That the five numbers the rest of v1 assumes are real numbers | Six rows in doc 09's gate ledger carry a date, a device and a value. Every one is also written back into the doc that assumed it | `FG-10` `FG-11` `FG-12` `FG-13` `FG-34` `FG-39` | 3–5 d, spread |
 | **M1** | **The box** | That attachment is a maths problem we have solved on paper and can now run | A synthetic walk through a virtual box produces `attach` and `detach` rows in the real phase-1 tables. No UI, no audio, no network | `FG-14` `FG-15` `FG-16` `FG-17` | 4–6 d |
 | **M2** | **The visible box** | That the behaviour is inspectable by a human, and reproducible | Anton scrubs a recorded track and watches the bubble stretch and break. Replay of the same track through the identical code path gives identical events | `FG-18` `FG-19` `FG-20` | 3–5 d |
 | **M3** | **One turn** | That a conversation is physically possible on hardware we do not control | Sitting in a room: press the earbud button, speak, hear a reply. No geography involved at all | `FG-21` `FG-22` `FG-23` `FG-24` `FG-28` `FG-29` | 6–10 d |
@@ -207,7 +207,7 @@ why no calendar dates appear anywhere in this document.
 
 | Gate | Kind | What it unblocks | State |
 | --- | --- | --- | --- |
-| **σ scatter, three environments** | measure | M5's radius, and whether auto-attach mode exists at all | **No ticket yet.** Must be created |
+| **σ scatter, three environments** | measure | M5's radius, and whether auto-attach mode exists at all | `FG-39`. Instrument built: [`apps/survey`](../apps/survey/README.md). Needs a phone and an afternoon |
 | On-device TTS time-to-first-audio | measure | M3 — half the pessimistic spread of a turn | `FG-10`, NOT YET MEASURED |
 | Earbud mic vs phone mic, outdoors | measure | M3 — the weakest link in the voice loop | `FG-11`, NOT YET MEASURED |
 | A2DP ⇄ HFP route switch duration | measure | M3 — decides capture path C vs B | `FG-12`, NOT YET MEASURED |
