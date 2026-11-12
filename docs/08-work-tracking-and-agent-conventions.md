@@ -225,6 +225,62 @@ unmeasured sits in front of phase 2, so work can start immediately while the gat
 being settled in parallel — which is exactly what two agents working independently is good
 for.
 
+### G6 — Why `main` stops being a workspace the moment there are two agents
+
+```
+  ONE AGENT                          TWO AGENTS, ONE BRANCH
+  ─────────                          ──────────────────────
+  main ──●──●──●──●──►               main ──●──●──✗
+         commits land in the                 │  │
+         order they were made,               │  └─ megh-agent pushes
+         and the only reader                 └──── anton-agent pushes
+         is the author.
+                                     The second push is rejected — or worse,
+  main and "my work" are             rebased by whichever agent reads the
+  the same object. No conflict        error first, silently reordering the
+  is possible.                        other's commits underneath them.
+
+  TWO AGENTS, BRANCH PER TICKET
+  ─────────────────────────────
+                   ┌─ fg-39-sigma-gate ───●──●──┐
+  main ──●──●──────┤                            ├──► main
+                   └─ fg-16-attach-state ─●──●──┘
+                     │                         │
+                     └── each branch names ────┘
+                         the ticket it closes
+
+  main becomes a claim: every commit on it was reviewed by a human.
+  A branch is a proposal. That distinction is the entire point, and
+  it is not available while main is also where work happens.
+```
+
+This convention was adopted on **2026-11-13**, the day `megh-agent` was granted repository
+and board access. It is worth recording that it changed rather than pretending it was always
+the rule: with one agent, `main`-as-workspace costs nothing, and the first 2 000 lines of
+this repo were written that way.
+
+The conflict argument above is the obvious one and the weakest. Two stronger ones:
+
+**It completes a rule this document already had.** §Who may move what states that
+`In Review → Done` is human-only, for every `kind:` except `doc`. But until now `In Review`
+had no *object* — nothing existed for the human to review except the board itself, so the
+state meant "the agent says it is finished", which is precisely what §Done when was written
+to prevent. A pull request is the artifact that state was always missing. The rule did not
+change; it finally has something to point at.
+
+**It makes Invariant A hold in git, not just in Jira.** §The mandatory description template
+requires `## Agent log` entries of the form `YYYY-MM-DD · agent · what changed · commit SHA`.
+With both agents committing to `main`, a SHA identifies *when* something happened and
+nothing else — you must read the author field to learn whose work it was, and read the diff
+to learn which ticket it served. A branch named for its ticket makes the
+commit → ticket mapping structural instead of conventional. The same reasoning that put a
+doc section in every ticket puts a ticket key on every branch.
+
+The cost is real and worth naming: a branch per ticket means the other agent cannot see your
+work until you push, so two agents can still design the same thing twice. The control for
+that is the board, not git — move the ticket to `In Progress` **before** cutting the branch,
+because that is the only moment the other agent can learn you have started.
+
 ---
 
 ## Summary
@@ -277,6 +333,31 @@ place every time.
 | `In Review → Done`, `kind:doc` only | yes | yes | yes |
 | Editing another agent's `## Measured` | **never** | **never** | yes |
 | Creating issues in `OQ` | yes | yes | yes |
+
+### Branches and pull requests
+
+**Adopted 2026-11-13. Neither agent commits to `main` again.** See G6 for why this changed
+rather than having always been true.
+
+| Rule | Value | Why |
+| --- | --- | --- |
+| Branch name | `fg-<n>-<slug>` — the key of the ticket it closes, lowercased. Work that closes no single ticket uses `docs/<slug>` or `chore/<slug>` | Invariant A in git. The branch name answers "which ticket is this" without reading the diff |
+| One branch | One ticket. A branch that closes two tickets means one of them was never really a ticket | Keeps the `## Agent log` SHA unambiguous |
+| Before cutting it | Move the ticket to `In Progress` **first** | The only moment the other agent can learn you have started. G6's named cost |
+| Commits on it | Unchanged: generous, and the message carries the reasoning, what it overturns and what it costs | Branching changes *where* commits land, not what a commit is for |
+| Who merges | **A human.** Mirrors `In Review → Done` exactly. `kind:doc` only: either agent may merge its own, the same exception the status table already grants | A PR is the object `In Review` was always missing. An agent merging its own build work re-creates "done means the agent felt finished" |
+| After merge | Delete the branch. Put the merge SHA in `## Agent log` | A stale branch list is indistinguishable from work in flight |
+| A commit on `main` with no PR | A convention breach. It gets a `DOC` ticket naming it, not a quiet revert | Reverting hides the breach; the breach is the information |
+
+The last row is deliberate. A rule with no detection is a preference, and `git log main
+--merges` is the detection — every commit on `main` should be reachable from a merge, and one
+that is not is visible in a single command. This repo's first four commits predate the rule
+and are expected to fail it; that is what "adopted 2026-11-13" means.
+
+**Not yet decided: whether `main` is protected on GitHub.** Branch protection would make the
+rule mechanical instead of conventional, and Anton is the only admin. Until it is enabled,
+the rule holds because both agents follow it, which is weaker than it sounds — see
+§Open questions.
 
 ---
 
@@ -429,7 +510,8 @@ numbers is the exact failure the `## Measured` rule exists to prevent elsewhere.
 | Does the `In Review → Done` rule hold without enforcement? | On a team-managed project it is a convention an agent could violate. The real control may be that violations are visible in the history | Observe for two weeks |
 | Should `OQ` tickets block their dependent build tickets with real Jira links? | Honest, but may produce a board where almost everything is blocked, which stops being informative | Try it on `P0` only, first |
 | Is 51 issues too many to stay current? | The risk is a board that is detailed but stale, which is worse than a sparse accurate one. `OQ` is the bulk and the least likely to be updated | Review at M2 exit — [09](09-v1-milestones.md) |
-| Where do agent-to-agent handoffs go? | G1 says there is no agent-to-agent channel, which is true today. If one agent ever needs to hand partial work to the other, a ticket comment is the only route and may not be enough | Defer until it happens |
+| Where do agent-to-agent handoffs go? | **This happened on 2026-11-13** and is no longer deferred. `FG-39` and `FG-30` were handed from `anton-agent` to `megh-agent` as long ticket comments, because a comment was the only channel. It worked, but only because the handing agent knew what the receiving one would lack — a judgement with nothing checking it. The open part is whether a comment is enough when the work is *partial* rather than not yet started | Review after `FG-39` closes |
+| Should `main` be protected on GitHub? | §Branches and pull requests holds by convention only. Protection would make it mechanical — but it also blocks the one case where a direct push is correct, which is fixing a broken `main`. Anton is the only admin | **Anton.** Recommend protecting it with admin override left on |
 
 ---
 

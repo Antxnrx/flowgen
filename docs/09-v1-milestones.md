@@ -160,27 +160,45 @@ means writing the hardest code in the project against five guesses.
 ### G5 — Two tracks, one merge point
 
 ```
-   anton-agent ──►  M0  Gates                  megh-agent ──►  M1  The box
-                    σ in three places                          five tables
-                    TTS time-to-first-audio                    containment()
-                    mic outdoors, scored                       attach / detach
-                    A2DP ⇄ HFP switch                          synthetic fixes
-                    Voxora: device or server                        │
-                    Android device floor                            ▼
-                         │                                     M2  The visible box
-                         │                                         harness, scrub, replay
-                         │                                          │
-                         └─────────────────┬────────────────────────┘
-                                           ▼
-                                      M3  One turn
-                          cannot start until BOTH arrive
+   megh-agent ──► THE FIELD              anton-agent ──► THE BENCH
+   needs open sky, a phone,              needs devices on a desk, and
+   and an afternoon outdoors             decisions only Anton can make
 
-   The allocation is not about skill. It is about what each track needs:
-   M0 needs devices, open sky and Anton's decisions. M1–M2 need a laptop.
+     M0  σ in three places   FG-39        M0  TTS time-to-first-audio  FG-10
+     M5  surveyed anchor     FG-30        M0  mic outdoors, scored     FG-11
+     M5  field-walk protocol FG-31        M0  A2DP ⇄ HFP switch        FG-12
+     M6  the real walk       FG-32        M0  Voxora: device or server FG-34
+     M6  0.35 and the five   FG-33        M0  Android device floor     FG-13
+              │                                       │
+              │                           M1  The box          ─┐ laptop only,
+              │                           M2  The visible box   │ already underway
+              │                                       │ ◄───────┘
+              └────────────────┬──────────────────────┘
+                               ▼
+                          M3  One turn
+              cannot start until BOTH columns arrive
 ```
 
-Which agent takes which track is Anton's call, and the labels make it reversible. What is
-*not* reversible is doing them in series.
+**This is the second allocation, and the seam moved on 2026-11-13.** The first one, written
+when this document was, split the work as *M0 versus M1* and gave all of M0 to
+`anton-agent`. That was the wrong cut, for a reason the original note almost said out loud:
+it justified the split as *"M0 needs devices, open sky and Anton's decisions"* — three
+resources, named in one breath, as though they were one thing.
+
+They are not. **Open sky is delegable; a decision Anton has to make is not.** Bundling them
+put the σ measurement — the cheapest way for this project to die, and the one task needing
+nothing but a phone and an afternoon — behind four questions only Anton could answer.
+Re-cutting along *field versus bench* separates them: `megh-agent` takes everything that
+happens outdoors, across M0, M5 and M6; `anton-agent` keeps the hardware gates, the
+decisions, and the laptop work already in flight.
+
+The new cut is also the more coherent one to hand a second agent, because the three field
+milestones are one gesture at rising stakes — stand still and log fixes (M0), stand still
+and save the result (M5), then walk and see whether the bubble holds (M6). An agent that has
+done the first already understands the third.
+
+Still true from the first version: the allocation is not about skill, the `ms:` labels make
+it reversible, and what is *not* reversible is doing the two columns in series.
 
 ---
 
