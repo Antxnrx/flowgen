@@ -148,10 +148,14 @@ it is not in a position to reach. One exemption is carved out below.
   Invariant B →  every LIVE open question in docs 01-07 has exactly one
                  OWNING ticket. OQ is the home for the ones no build
                  ticket already owns.
+  Invariant C →  a value stated in two places is pinned by a test,
+                 or it is stated in one place.
 
-  Both are checkable. A ticket with no doc reference means someone is
-  building to an unwritten spec. A live open question with no owner
-  means a known unknown has quietly stopped being tracked.
+  All three are checkable. A ticket with no doc reference means someone
+  is building to an unwritten spec. A live open question with no owner
+  means a known unknown has quietly stopped being tracked. And a number
+  with two homes and no test between them has already drifted — you
+  just have not read the other copy recently.
 ```
 
 Invariant B is the one that pays. Seven documents carry **33 live open-question rows, which
@@ -165,6 +169,35 @@ effect of building the thing — `FG-29` settles Android ASR by choosing an engi
 settles both the 0.35 threshold and the budget of five by measuring them in the field.
 Filing duplicates in OQ for those would mean two tickets that must close together and will
 not. **Eighteen questions have no other owner, and those are what OQ is for.**
+
+### Invariant C, and why it is late
+
+A and B are about traceability between tickets and prose. Neither says anything about two
+*source files* disagreeing about a number, and that is the failure this repo keeps actually
+having. Added 2026-11-12, after the fifth occurrence:
+
+| # | where | what drifted |
+| --- | --- | --- |
+| 1 | `db/001_phase1.up.sql` header | `docs/` paths that no longer existed |
+| 2 | `db/README.md` | a deviation note claiming four new columns where there are five |
+| 3 | `containment.test.ts` vs `containment-table.md` | the same sweep read 4.63% and 4.24% |
+| 4 | `attach-core/src/constants.ts` | its header opened "Thirteen of these" for one commit after FG-16 dropped `z_attach` — because the count was pinned in the migration header and nowhere else |
+| 5 | `reachOf` | privately reimplemented **four** times before being promoted to `src/margin.ts` |
+
+Note what #4 and #5 have in common with the two before them: in every case *a test already
+existed* that pinned part of the claim. The missing piece was never "write a test", it was
+"pin **both** copies, including the one in prose". A sentence that describes a number is a
+copy of that number.
+
+The invariant is cheap to satisfy and has two legal forms. Either delete the second copy —
+`reachOf` now has one definition and three importers — or read the other file as *text* and
+assert, which is what `constants-match-db.test.ts` does to the migration, to `constants.ts`'s
+own header, and in both directions, so a column added without a constant fails and a constant
+added without a column fails too.
+
+It is also the invariant with no owning ticket, because it is not work: it is a rule that
+applies to the next commit that introduces a second copy. The `DOC` ticket it generates is
+the sweep for copies that already exist.
 
 ### G5 — Why P0 is a gate and not a backlog
 

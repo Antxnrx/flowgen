@@ -13,11 +13,10 @@ import * as constants from '../src/constants.ts';
  * paths in the migration header, and a deviation note claiming four new columns where
  * there are five. Both were caught by reading, which does not scale.
  *
- * **Doc 08 does not cover this.** Its Invariant A is that every ticket cites the doc
- * section specifying it, and Invariant B that every live open question has exactly one
- * owning ticket. Both are about traceability between tickets and prose; neither says
- * anything about two *source files* disagreeing about a number. That is a gap in doc 08,
- * not a gap here — see `README.md` §Why the tests look paranoid.
+ * This file is doc 08 **Invariant C** applied — *a value stated in two places is pinned by
+ * a test, or it is stated in one place.* That invariant was written because of this file,
+ * and then immediately caught a fourth case: the count below was pinned in the migration
+ * header and not in `constants.ts`'s own, so that header spent a commit saying "Thirteen".
  *
  * The migration is read as **text**. No database, no driver, no connection — `attach-core`
  * has zero dependencies and this test does not change that. It also means the test passes
@@ -178,4 +177,18 @@ test('the count is twelve, and both files say so', () => {
     'the migration header no longer states the net count',
   );
   assert.ok(!/z_attach\s+real/.test(sql), 'z_attach is back in the DDL without a constant');
+});
+
+test('constants.ts tells the same story about itself', () => {
+  // the version of this that was missing. The test above pinned the count in the migration
+  // header and nowhere else, so `constants.ts` spent a commit opening with "Thirteen of
+  // these" and "The other three" after FG-16 dropped one of each. Prose that describes a
+  // number is a second copy of that number.
+  const src = readFileSync(join(import.meta.dirname, '..', 'src', 'constants.ts'), 'utf8');
+  const header = src.slice(0, src.indexOf('*/'));
+  assert.ok(/\bTwelve\b/.test(header), 'the constants.ts header no longer states the count');
+  assert.ok(/\bfour\b/.test(header), 'the constants.ts header no longer states the exemptions');
+  for (const name of Object.keys(NOT_STORED)) {
+    assert.ok(header.includes(name), `the constants.ts header does not mention ${name}`);
+  }
 });

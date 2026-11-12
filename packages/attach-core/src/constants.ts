@@ -1,15 +1,21 @@
 /**
  * Doc 02 §Parameters, in one place.
  *
- * Thirteen of these are the numbers `agent_bubble` carries as column defaults in
+ * **Twelve** of these are the numbers `agent_bubble` carries as column defaults in
  * `db/001_phase1.up.sql`. Two copies of a number drift, and it has already happened twice
  * in this repo. So `constants-match-db.test.ts` reads the migration as *text* and asserts
  * every value here equals the column default there, in both directions. Reading a .sql
  * file is not importing a database driver, so `attach-core` stays pure.
  *
- * The other three — {@link P_ATTACH}, {@link P_DETACH} and {@link R_TARGET} — are policy,
- * not per-agent knobs, and that test holds an explicit exemption with a reason for each. A
- * constant that is neither mirrored nor exempted fails the suite.
+ * The other **four** are exempted there, each with a written reason. {@link P_ATTACH},
+ * {@link P_DETACH} and {@link R_TARGET} are policy rather than per-agent knobs; {@link Z90}
+ * is a superseded gate that parameterises nothing. A constant that is neither mirrored nor
+ * exempted fails the suite.
+ *
+ * This paragraph said "thirteen" and "the other three" for one commit after FG-16 dropped
+ * `z_attach`, because the test pinned the count in the *migration* header and not in this
+ * one. It pins both now — doc 08 §Invariant C: a value stated in two places is pinned by a
+ * test, or it is stated in one place. Prose that describes a number is a copy of it.
  *
  * Seven of these are marked **(tune)** in doc 02 and are starting hypotheses, not
  * results. None has been measured on hardware. Anything that reads them should read

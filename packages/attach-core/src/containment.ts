@@ -109,16 +109,33 @@ function assertArgs(d: number, R: number, sigma: number): void {
  * exactly on the agent. It does not promise 90% anywhere else in the bubble, and with
  * the exact probability the usable region at the floor is small. See
  * `floor.test.ts` §what the floor actually buys.
+ *
+ * `floorRatio` and `sigmaMaxM` default to the constants but are **parameters**, because
+ * both are `agent_bubble` columns and `constants.ts` is explicit that anything reading
+ * them should read them per agent. This was the one function in the package that imported
+ * the defaults into a decision instead of a default — found while wiring `attach-state`,
+ * which cannot call it otherwise without silently ignoring the table.
  */
-export function mode(R: number, sigma: number): Mode {
+export function mode(
+  R: number,
+  sigma: number,
+  floorRatio: number = FLOOR,
+  sigmaMaxM: number = SIGMA_MAX_M,
+): Mode {
   if (!Number.isFinite(R) || R <= 0) {
     throw new RangeError(`mode: R must be finite and > 0, got ${R}`);
   }
   if (!Number.isFinite(sigma) || sigma < 0) {
     throw new RangeError(`mode: sigma must be finite and >= 0, got ${sigma}`);
   }
-  if (sigma > SIGMA_MAX_M) return 'unavailable';
-  return R >= FLOOR * sigma ? 'auto' : 'picker';
+  if (!Number.isFinite(floorRatio) || floorRatio <= 0) {
+    throw new RangeError(`mode: floorRatio must be finite and > 0, got ${floorRatio}`);
+  }
+  if (!Number.isFinite(sigmaMaxM) || sigmaMaxM <= 0) {
+    throw new RangeError(`mode: sigmaMaxM must be finite and > 0, got ${sigmaMaxM}`);
+  }
+  if (sigma > sigmaMaxM) return 'unavailable';
+  return R >= floorRatio * sigma ? 'auto' : 'picker';
 }
 
 /**

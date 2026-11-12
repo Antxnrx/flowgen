@@ -400,7 +400,7 @@ way `FG-34` just was.
 | Where is the M6 walk? | Open ground is easier and tests less. A tree-lined, building-adjacent venue is where σ actually fails, and is the environment v1 is for | Decide at M5, after the σ gate result |
 | Does anything get installed on a second device before v1? | TestFlight or an APK changes what M6 can be. Building from source only is simpler and means the stranger walks with our phone, which weakens the test | **Anton.** Leaning: our phone at M6, distribution after |
 | Is there a date v1 has to exist by? | Nothing in docs 01–08 implies one. If a venue, a demo or funding introduces one, this plan schedules backwards from it instead of forwards | Anton, when it exists |
-| Does the gate ledger belong in this doc or the README? | The README already carries a four-row version under §Health warning. Two copies will drift, and doc 08 §Invariant A exists to catch exactly that | Collapse to one at M0 exit, pointing the README here |
+| Does the gate ledger belong in this doc or the README? | The README already carries a four-row version under §Health warning. Two copies will drift, and doc 08 §Invariant C is the rule against exactly that — a prose ledger is as copyable as a constant, and no test can pin this one | Collapse to one at M0 exit, pointing the README here |
 
 ---
 

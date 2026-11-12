@@ -138,7 +138,8 @@ create table attach_event (
   speed_mps      real null,
   mode           text not null check (mode in ('auto', 'picker', 'unavailable')),
 
-  -- "11 tunables + thermal" per 05 §Contracts. A jsonb snapshot rather than eleven
+  -- Doc 05 §Contracts says "11 tunables + thermal"; it is TWELVE tunables + thermal as of
+  -- deviation 3/4 above, and doc 05 has not caught up. A jsonb snapshot rather than twelve
   -- more columns because the tunable SET is itself under test during phase 1 — doc 02
   -- marks seven of them (tune) — and a schema migration per tuning change is friction
   -- exactly where we want none. Numbers only, never prose: 03 §Security.

@@ -167,14 +167,12 @@ anchored against something that shares **no code and no method** with it:
   column added without a constant fails and a constant added without a column fails.
   Reading a `.sql` file is not importing a driver, so purity holds.
 
-Worth noting what doc 08 does **not** cover. Its Invariant A is that every ticket cites
-the doc section specifying it; Invariant B is that every live open question has exactly
-one owning ticket. Both are about traceability between tickets and prose. Neither says
-anything about two source files disagreeing about a number — and that failure has now
-happened three times in this repo: stale `docs/` paths in the migration header, a
-deviation note claiming four new columns where there are five, and a sweep percentage
-that read 4.63% in a test and 4.24% in a generated table. A third invariant belongs in
-doc 08: *a value stated in two places is pinned by a test, or it is stated in one place.*
+This is doc 08 **Invariant C** — *a value stated in two places is pinned by a test, or it
+is stated in one place* — which was written there after this package had tripped over it
+three times, and tripped over it twice more before it landed. Invariants A and B are about
+traceability between tickets and prose; neither says anything about two source files
+disagreeing about a number, which is the failure that keeps happening. Doc 08 §Invariant C
+has the ledger of all five.
 
 Two false failures during FG-15 came from probing a function near a seam with a finite
 step, measuring the function's own slope instead of the discontinuity. The lesson is
@@ -190,7 +188,7 @@ point, not one method at two points.**
 - [`docs/06-ambient-presence-and-earcons.md`](../../docs/06-ambient-presence-and-earcons.md)
   — `P_NOTIFY`.
 - [`docs/08-work-tracking-and-agent-conventions.md`](../../docs/08-work-tracking-and-agent-conventions.md)
-  — §Invariants, and what they do not yet cover.
+  — §Invariant C, which this package is the reason for.
 - [`docs/09-v1-milestones.md`](../../docs/09-v1-milestones.md) — M0's σ gate, M5's radius
   choice, M4's earcon timing. All three read numbers from this package.
 - [`db/001_phase1.up.sql`](../../db/001_phase1.up.sql) — `agent_bubble` defaults.
