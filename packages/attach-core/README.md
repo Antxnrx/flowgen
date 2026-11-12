@@ -26,6 +26,7 @@ harness (M2), and on a phone (M6) with no second implementation to keep in step.
 | path | what |
 | --- | --- |
 | `src/containment.ts` | **The public primitive.** `containment`, `mode`, `minRadiusFor`, `radiusToHold`. |
+| `src/margin.ts` | `reachOf` — containment inverted in `d`. Plus doc 02's two superseded distance gates, kept measurable. |
 | `src/rice.ts` | The exact Rice / Marcum-Q integral. Windowed Simpson, 512 intervals. |
 | `src/bessel.ts` | `i0e(z)` — exponentially scaled `I₀`, which is what makes the integral not overflow. |
 | `src/normal.ts` | `phi` / `phiInverse` to ~machine epsilon. |
@@ -81,6 +82,50 @@ disagrees about the cost. **It must not be used on the tick path.**
 
 The exact form is monotonic in all three arguments, continuous, and has no seam. Those are
 properties the attach state machine (FG-16) can build hysteresis on without special cases.
+
+## The second deviation: doc 02 specified attachment twice
+
+Its §Parameters table carried these on adjacent rows — the first captioned *"the decision
+is a confidence test, **not a distance test**"*, the second being a distance test:
+
+| Attach threshold | `P ≥ 0.90` |
+| --- | --- |
+| Attach distance | `d ≤ R − 1.28σ` |
+
+`d ≤ R − Z90·σ` is a 1-D normal margin standing in for a 2-D confidence test on a curved
+boundary, so it over-reaches — at **every** `R/σ`, always in the attach direction:
+
+| `R/σ` | margin attaches out to | `P ≥ 0.90` holds to | true `P` at the margin edge |
+| --- | --- | --- | --- |
+| 2.15 (the gate) | 0.870 σ | 0.087 σ | **0.812** |
+| 2.61 (the target) | 1.330 σ | 1.010 σ | **0.842** |
+| 10 | 8.720 σ | 8.665 σ | 0.890 |
+| 100 | 98.720 σ | 98.713 σ | 0.899 |
+
+It converges on 0.90 as `R/σ → ∞` — which is what makes it a far-field approximation, and
+why it looked right when written. Phase 1 does not live in the far field. Same defect class
+as the two-regime containment form, same direction, on the other half of the same decision.
+
+**Shipped: `containment(d, R, σ) ≥ P_ATTACH`.** `withinAttachMargin` keeps the old form
+exported and measured.
+
+The break gate changed too, but for a different reason. `d ≥ 1.6R + Z90σ` is *numerically
+fine* — at `1.6R` the boundary really is locally flat relative to σ, the regime the
+far-field form was derived for, so it lands within 0.13σ of the principled answer. What it
+lacks is a meaning: read as the "separate, lower threshold" doc 02 and FG-16 both describe,
+its containment spans **3.2e-3 at `R = 2.15σ` to 1.3e-13 at `R = 10σ`**. Ten orders of
+magnitude in the quantity it was supposed to hold fixed. It agreed with the right answer by
+arithmetic coincidence, and nothing would have reported the day it stopped.
+
+**Shipped: `containment(d, EXIT_RATIO·R, σ) ≤ P_DETACH`,** where `P_DETACH = 1 − P_ATTACH`.
+Attach means *90% confident the user is inside `R`*; detach means *90% confident the user is
+outside `1.6R`*. One confidence level, two propositions, so the two edges cannot be given
+inconsistent strictness.
+
+The hysteresis stays in `EXIT_RATIO`, where doc 02 put it, and it has to: a pure confidence
+dead band collapses onto `d = R` as `σ → 0`, handing back the boundary ping-pong exactly
+when GPS gets good. Geometric hysteresis survives that limit — the detach ring tends to
+`1.6R`, not to `R`. `margin.test.ts` pins both halves.
 
 ## Two findings doc 02 does not state
 

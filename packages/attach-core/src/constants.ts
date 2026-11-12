@@ -7,9 +7,9 @@
  * every value here equals the column default there, in both directions. Reading a .sql
  * file is not importing a database driver, so `attach-core` stays pure.
  *
- * The other two — {@link P_ATTACH} and {@link R_TARGET} — are policy, not per-agent
- * knobs, and that test holds an explicit exemption with a reason for each. A constant that
- * is neither mirrored nor exempted fails the suite.
+ * The other three — {@link P_ATTACH}, {@link P_DETACH} and {@link R_TARGET} — are policy,
+ * not per-agent knobs, and that test holds an explicit exemption with a reason for each. A
+ * constant that is neither mirrored nor exempted fails the suite.
  *
  * Seven of these are marked **(tune)** in doc 02 and are starting hypotheses, not
  * results. None has been measured on hardware. Anything that reads them should read
@@ -20,14 +20,41 @@
 /** Containment at which an agent attaches. Doc 02 §Three modes. */
 export const P_ATTACH = 0.9;
 
+/**
+ * Containment at which an attached agent lets go: detach once
+ * `containment(d, EXIT_RATIO * R, sigma) <= P_DETACH`.
+ *
+ * Not an independent threshold — it is {@link P_ATTACH} with the proposition negated.
+ * Attaching means "90% confident the user is inside `R`"; detaching means "90% confident
+ * the user is outside `EXIT_RATIO * R`", and `P(outside X) = 1 - P(inside X)`. One
+ * confidence level, two statements, so the two edges of the state machine cannot be
+ * given inconsistent strictness.
+ *
+ * The hysteresis lives entirely in {@link EXIT_RATIO}, where doc 02 put it, and it has to:
+ * a pure confidence gate collapses both edges onto `d = R` as `sigma -> 0`, which hands
+ * boundary ping-pong back the moment GPS gets good. Geometric hysteresis survives that
+ * limit — the detach ring tends to `1.6 R` rather than to `R`.
+ *
+ * Replaces doc 02's `d >= EXIT_RATIO * R + Z90 * sigma`, which it agrees with to within
+ * centimetres but, unlike it, actually means something. See `src/margin.ts`.
+ */
+export const P_DETACH = 1 - P_ATTACH;
+
 /** Containment at which the presence earcon fires. Doc 06 §Trigger and delivery. */
 export const P_NOTIFY = 0.35;
 
 /**
- * Far-field 90% margin: attach when `d <= R - Z90 * sigma`.
+ * Far-field 90% margin. **Superseded as a gate**; retained because the fallback sigma
+ * derivation and `src/margin.ts` both still need the number.
  *
- * Doc 02 §Parameters rounds this to 1.28 — see `floor.test.ts`, which shows the rounding
- * goes the wrong way and costs 0.00027 of probability.
+ * Doc 02 §Parameters used this to gate attachment — `d <= R - Z90 * sigma` — and that is
+ * a 1-D distance margin standing in for a 2-D confidence test. It attaches at 0.812
+ * containment at the feasibility floor while reporting 0.90. {@link P_ATTACH} against
+ * {@link containment} is the gate now; `withinAttachMargin` keeps the old form measurable.
+ *
+ * Doc 02 also rounds this to 1.28 — see `floor.test.ts`, which shows the rounding goes
+ * the wrong way and costs 0.00027 of probability. Both errors point the same way: attach
+ * sooner, with less confidence than claimed.
  */
 export const Z90 = 1.28;
 

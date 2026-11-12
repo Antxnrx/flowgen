@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { containment, minRadiusFor, mode, radiusToHold } from '../src/containment.ts';
+import { reachOf } from '../src/margin.ts';
 import { phi, phiInverse } from '../src/normal.ts';
 import { FLOOR, R_TARGET, Z90, P_ATTACH, SIGMA_MAX_M } from '../src/constants.ts';
 
@@ -65,13 +66,7 @@ test('the floor guarantees 90% at the centre and essentially nowhere else', () =
   // The finding that doc 02 does not state and that M5 needs before it picks a real
   // radius. `FLOOR` inverts the Rayleigh form, which is the probability at d = 0 — a
   // single point. Step off it and the guarantee is gone almost immediately.
-  let edge = 0;
-  let hi = FLOOR;
-  for (let i = 0; i < 200; i++) {
-    const mid = (edge + hi) / 2;
-    if (containment(mid, FLOOR, 1) >= P_ATTACH) edge = mid;
-    else hi = mid;
-  }
+  const edge = reachOf(P_ATTACH, FLOOR, 1);
   assert.ok(
     Math.abs(edge - 0.086766) < 1e-5,
     `0.90 survives to d = ${edge.toFixed(6)} sigma, expected 0.086766`,
@@ -189,18 +184,6 @@ test('an agent sized at the floor has a trigger zone no GPS can resolve', () => 
     assert.ok(atTarget / atFloor > 10, `only ${(atTarget / atFloor).toFixed(1)}x at sigma=${sigma}`);
   }
 });
-
-/** Largest distance in metres at which containment is still at least `p`. */
-function reachOf(p: number, R: number, sigma: number): number {
-  let lo = 0;
-  let hi = R + 10 * sigma;
-  for (let i = 0; i < 100; i++) {
-    const mid = (lo + hi) / 2;
-    if (containment(mid, R, sigma) >= p) lo = mid;
-    else hi = mid;
-  }
-  return lo;
-}
 
 test('doc 02 derived the floor from the one point where its approximation is exact', () => {
   // Why the floor is sound even though the formula it came from is not. The two-regime

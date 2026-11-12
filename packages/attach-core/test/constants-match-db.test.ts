@@ -48,9 +48,9 @@ const MIRRORS: Record<string, keyof typeof constants> = {
  * Constants that deliberately have no column, each with the reason it has none.
  *
  * A reason is required rather than a bare name, because "not stored" is otherwise an
- * unfalsifiable escape hatch: anything can be dropped in to make the test pass. Both
- * entries below are **policy** — true of the product, not of an agent — and storing
- * either per agent would let one agent redefine a term the rest of the system shares.
+ * unfalsifiable escape hatch: anything can be dropped in to make the test pass. All three
+ * entries below are **policy** — true of the product, not of an agent — and storing any
+ * of them per agent would let one agent redefine a term the rest of the system shares.
  */
 const NOT_STORED: Record<string, string> = {
   P_ATTACH:
@@ -58,6 +58,12 @@ const NOT_STORED: Record<string, string> = {
     'derived *from* (floor.test.ts asserts both derivations). Per-agent storage would let ' +
     'an agent claim its own meaning for "attached" — the thing doc 02 §Three modes fixes ' +
     'globally.',
+  P_DETACH:
+    'derived, not chosen: it is literally `1 - P_ATTACH`, the same confidence level ' +
+    'applied to the negated proposition. Giving it a column would let an agent hold an ' +
+    'attach and a detach threshold that are not complements, which is the one way to ' +
+    'reopen the boundary ping-pong the symmetry closes. The hysteresis knob is ' +
+    'exit_ratio, and that one *is* stored.',
   R_TARGET:
     'consumed when an agent\'s radius is chosen and never read again — what persists is ' +
     'the resulting radius. A per-agent copy would be the provenance of a decision already ' +
