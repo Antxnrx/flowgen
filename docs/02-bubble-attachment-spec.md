@@ -260,6 +260,8 @@ agent at σ = 2 m, eight synthetic 20-minute tracks:
 | --- | --- | --- |
 | G2–G6 alone, on raw fixes | **166** | 0 |
 | plus the crudest G1 — hold the position whenever no steps were counted | **0** | 0 |
+| plus the real G1 — FG-38's `fix-pipeline`: freeze the stationary mean, σ from scatter | **0** | 0 |
+| the real G1 with no pedometer — it cannot freeze on a step count it does not have | **166** | 0 |
 
 The state machine's own hysteresis is what holds the detach column at zero: G5's step floor
 means drift cannot end a conversation, and that held at every distance tested, including
@@ -561,7 +563,16 @@ function mode(R: number, sigma: number): Mode {
   return R >= FLOOR * sigma ? 'auto' : 'picker';
 }
 
-/** G0 — reject fixes implying motion the body cannot produce. */
+/**
+ * G0 — reject fixes implying motion the body cannot produce.
+ *
+ * SUPERSEDED IN BEHAVIOUR (2026-11-14, FG-38). As written this reads GPS noise as motion:
+ * on a stationary track at 1 Hz it rejects 57.2% of fixes at sigma = 2 m and 91.7% at 5 m,
+ * and keeps the ones that landed close together, which biases sigmaFrom low. The shipped
+ * form subtracts minRadiusFor(P_FIX_NOISE = 0.999, sigma_pair) from the distance before
+ * dividing by dt; the thresholds below are unchanged. See packages/fix-pipeline §G0 is a
+ * correction, and `plausibleAsWritten`, which keeps this form measurable.
+ */
 function plausible(fix: Fix, prev: Fix | null, stepsSince: number): boolean {
   if (!prev) return true;
   const v = metres(fix, prev) / Math.max((fix.t - prev.t) / 1000, 0.001);

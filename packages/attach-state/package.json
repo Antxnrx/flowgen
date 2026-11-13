@@ -10,6 +10,9 @@
   "dependencies": {
     "@flowgen/attach-core": "*"
   },
+  "devDependencies": {
+    "@flowgen/fix-pipeline": "*"
+  },
   "scripts": {
     "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'"
   }
