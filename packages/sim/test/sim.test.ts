@@ -62,6 +62,26 @@ test('simStep is run, one fix at a time — a live caller and a replay share the
   assert.deepEqual(s, whole.final);
 });
 
+test('a frame carries the machine hold clock, so a dwell can be shown without re-deriving it', () => {
+  // FG-19 shows "held 1.4 s of 2.5 s". The reducer owns that clock; the frame copies it out
+  // rather than have the harness reconstruct G3/G5's hold rules from p and speed — a second
+  // copy of the reducer that would agree with it only until one of them is edited.
+  const fixes = simFixes(synth(WALKS.walk_away_return));
+  const r = run(SETUP, fixes);
+  let s = initialSimState(SETUP, fixes[0]!.t);
+  fixes.forEach((f, i) => {
+    s = simStep(s, f, SETUP).state;
+    const a = r.frames[i]!.agents[0]!;
+    const m = s.agents[a.agentId]!;
+    assert.equal(a.state, m.state);
+    assert.equal(a.heldSince, m.heldSince);
+    assert.equal(a.stepsHeld, m.stepsHeld);
+  });
+  // and both clocks are exercised: a pulling frame mid-dwell, a stretching frame counting steps
+  assert.ok(r.frames.some((f) => f.agents[0]!.state === 'pulling' && f.agents[0]!.heldSince !== null));
+  assert.ok(r.frames.some((f) => f.agents[0]!.state === 'stretching' && f.agents[0]!.stepsHeld > 0));
+});
+
 test('earcon: candidates are idle → pulling entries; a chime resolves as attached or exited', () => {
   const approach = run(SETUP, simFixes(synth(WALKS.straight_approach)));
   const entry = approach.frames.find((f) => f.earcon.candidates.length > 0)!;

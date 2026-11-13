@@ -82,6 +82,8 @@ interface AgentFrame {
   p: number | null;            // containment(d, R, σ) — the live number
   mode: Mode | null;           // auto | picker | unavailable
   state: State;                // after this fix
+  heldSince: number | null;    // AttachState.heldSince after this fix: G3's / G5's dwell clock
+  stepsHeld: number;           // AttachState.stepsHeld after this fix: steps toward stepsBreak
   transitions: AttachEvent[];  // 0 or 1 attach_event rows
 }
 interface EarconFrame {

@@ -117,6 +117,15 @@ export interface AgentFrame {
   mode: Mode | null;
   /** The machine's state **after** this fix. */
   state: State;
+  /**
+   * When the current gate's condition started holding, or `null` — attach-state's own
+   * `AttachState.heldSince`, after this fix. In `pulling` it is G3's dwell clock, in
+   * `stretching` G5's. Carried so FG-19 can show *how far* into a dwell the user is without
+   * re-deriving the reducer's hold logic, which would be a second copy of it.
+   */
+  heldSince: number | null;
+  /** `AttachState.stepsHeld` after this fix: steps counted toward G5's `stepsBreak`. */
+  stepsHeld: number;
   /** `attach_event` rows this fix produced for this agent: zero or one. */
   transitions: AttachEvent[];
 }

@@ -84,15 +84,20 @@ export function simStep(prev: SimState, fix: SimFix, setup: SimSetup): { state: 
         fix,
         estimate: null,
         rejected: r.rejected,
-        agents: setup.agents.map((a) => ({
-          agentId: a.id,
-          radiusM: a.radiusM,
-          tick: null,
-          p: null,
-          mode: null,
-          state: machine(prev, a.id).state,
-          transitions: [],
-        })),
+        agents: setup.agents.map((a) => {
+          const m = machine(prev, a.id);
+          return {
+            agentId: a.id,
+            radiusM: a.radiusM,
+            tick: null,
+            p: null,
+            mode: null,
+            state: m.state,
+            heldSince: m.heldSince,
+            stepsHeld: m.stepsHeld,
+            transitions: [],
+          };
+        }),
         earcon: { candidates: [], decision: { kind: 'none' }, events: [], outcomes: [] },
       },
     };
@@ -115,6 +120,8 @@ export function simStep(prev: SimState, fix: SimFix, setup: SimSetup): { state: 
       p: containment(tick.d, a.radiusM, tick.sigma),
       mode: modeOf(a.radiusM, tick.sigma, a.tunables.floorRatio, a.tunables.sigmaMaxM),
       state: res.state.state,
+      heldSince: res.state.heldSince,
+      stepsHeld: res.state.stepsHeld,
       transitions: res.events,
     });
   }
