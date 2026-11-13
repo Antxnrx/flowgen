@@ -349,6 +349,40 @@ promises something the settled survey decision cannot deliver.
 
 ---
 
+## Open questions
+
+### The decisions this memo asks for
+
+| Question | Why it is still open | Who decides |
+| --- | --- | --- |
+| Bounded first, with the open world deferred behind a stated re-entry condition? | This memo recommends it. Nothing is applied until it is accepted | **Anton** |
+| A campus with an annual outdoor fest as the first deployment? | The case rests on iteration speed. The alternative is a mela ground, which is better on GPS and payer, and worse on cadence | **Anton** |
+| Must the first deployment also be the first invoice? | If yes, the mela moves up to first and iteration slows to once a year. If no, the campus is a pilot and the mela is the first sale | **Anton** |
+| Does "anyone may place in the open world" stay in README §Scope? | It contradicts the settled "we survey coordinates ourselves" at any scale (G3). Removing it is a scope change, not a doc fix | **Anton**. Applied by the consolidating agent |
+| Is the M6 walk on a campus? | Doc 09 left it for M5. This memo proposes the beachhead's own ground type | **Anton**, after FG-39 |
+
+### What evidence could not settle
+
+| Question | Why it is still open | Who decides |
+| --- | --- | --- |
+| Will a fest sponsor or a campus pay for an agent, and at what price? | No evidence found either way. This is doc 01's open price question, narrowed to one segment | User research: three conversations with fest committees |
+| Is a talking agent inside an ASI-protected monument "guiding"? | ASI admits only licensed guides. Nobody has tested whether software counts | Counsel |
+| Signal at each candidate venue during a crowd | Doc 03 (trails) and doc 04 (venues) both assert it without a source. The Kumbh shows mega-events get engineered coverage; smaller fests are unmeasured | Field test. Could share the FG-39 outing |
+| GNSS under festival tents and shamianas | No source found. Melas are largely under fabric | Field test. One extra FG-39 reading |
+| Were the Mood Indigo figures representative? | Only 2014–15 numbers were found, and they are self-reported | Low priority. G1's argument does not depend on them |
+
+### Contradictions found in docs 01–09 and the README (not fixed here)
+
+| Contradiction | Where | Who decides |
+| --- | --- | --- |
+| Deployment context: open world vs bounded vs both | 03 §Why this choice is coherent ("consumer open world") vs 04 §"Enclosed" means bounded vs README §Scope (both). **This is the one FG-41 was opened to close** | Anton, via this memo |
+| Who surveys agent positions | 02's header note and 04 G6 say positions are "surveyed by the venue". 04 §Settled, 05 §Provenance and the README say **we** survey them | Consolidating agent. 04 §Settled is the later, explicit answer |
+| A citation that does not resolve | 09 §What v1 deliberately leaves out cites "01 §Placement authority". Doc 01 has no such section. The row lives in README §Scope | Consolidating agent |
+| "Expo" listed as a bounded v1 venue | 04 §"Enclosed" lists expo, but IITF, the largest public expo, runs in exhibition halls. By 04's own rule that makes it roofed and v2+ | Anton (scope), then the consolidating agent |
+| Two signal claims with no source | 03 "trails have no signal"; 04 §Voxora and the README "these venues have patchy signal" | DOC ticket. Mark both as unmeasured |
+
+---
+
 ## Sources
 
 ### Visitor numbers
