@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='none' stroke='%235eead4'/%3E%3Ccircle cx='8' cy='8' r='1.5' fill='%235eead4'/%3E%3C/svg%3E">
+<title>FlowGen · harness</title>
+<!--importmap-->
+<style>
+  :root{
+    --bg:#0a0b0d; --panel:#121418; --line:#262a31; --ink:#eef0f3; --dim:#a1a7b2; --faint:#8f96a1;
+    --idle:#a1a7b2; --pulling:#fbbf24; --attached:#5eead4; --stretching:#fb923c; --cooldown:#c4b5fd;
+    --bad:#f87171; --exit:#c4b5fd; --truth:#f9fafb;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+  body{display:grid;height:100vh;overflow:hidden;
+    grid-template-columns:272px minmax(0,1fr) 332px;
+    grid-template-rows:auto minmax(0,1fr) 270px;
+    grid-template-areas:"head head head" "ctrl box read" "ctrl time read"}
+  header{grid-area:head;display:flex;align-items:baseline;gap:14px;padding:8px 14px;border-bottom:1px solid var(--line);min-width:0}
+  header h1{font-size:14px;font-weight:600;margin:0;white-space:nowrap}
+  header h1 span{color:var(--dim);font-weight:400}
+  #origin{color:var(--dim);font:12px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .badge{font:12px var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+  .badge.ok{color:var(--attached);border-color:#1f4d47} .badge.bad{color:var(--bad);border-color:#5b2525}
+
+  #ctrl{grid-area:ctrl;overflow-y:auto;border-right:1px solid var(--line);padding:10px 12px 24px}
+  #read{grid-area:read;overflow:hidden;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+  #boxwrap{grid-area:box;position:relative;min-height:0}
+  #timewrap{grid-area:time;border-top:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+
+  h2{font-size:12px;font-weight:600;color:var(--dim);letter-spacing:.08em;margin:14px 0 6px}
+  h2:first-child{margin-top:0}
+  label{display:block;color:var(--dim);font-size:12px}
+  input,select,button{font:12px var(--mono);color:var(--ink);background:#0d0f12;border:1px solid var(--line);border-radius:6px}
+  input,select{padding:4px 6px;width:100%}
+  input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--attached)}
+  button{padding:5px 9px;cursor:pointer;background:#1b1e24}
+  button:hover{border-color:#3b414b}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+  .grid2 label input,.grid2 label select{margin-top:2px}
+  .row{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .tabs{display:flex;gap:4px;margin-bottom:8px}
+  .tabs button{flex:1}
+  .tabs button[aria-pressed=true]{border-color:var(--attached);color:var(--attached)}
+  .note{color:var(--faint);font-size:12px;line-height:1.35}
+  .err{color:var(--bad);font-size:12px;white-space:pre-wrap}
+
+  .knob{display:grid;grid-template-columns:1fr 84px;gap:2px 8px;align-items:center;padding:4px 0;border-bottom:1px solid #1a1d22}
+  .knob .k{font-size:12px;color:var(--ink)}
+  .knob .k small{color:var(--faint);font:12px var(--mono);margin-left:4px}
+  .knob .note{grid-column:1/-1}
+  .knob.changed .k{color:var(--pulling)}
+  .knob.changed input{border-color:#6b5a1d}
+  #runinfo{font:12px var(--mono);color:var(--dim);margin-top:8px;white-space:pre-wrap}
+
+  #now{padding:10px 14px;border-bottom:1px solid var(--line)}
+  #state{font:700 26px/1.1 system-ui;letter-spacing:.01em}
+  #stateSub{font:12px var(--mono);color:var(--dim);margin-top:2px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin-top:8px;font:12px var(--mono)}
+  .kv dt{color:var(--dim)} .kv dd{margin:0;font-variant-numeric:tabular-nums}
+  .big{font:600 20px var(--mono)}
+  .pass{color:var(--attached)} .fail{color:var(--dim)}
+  #thisfix{margin-top:8px;font:12px var(--mono)}
+  #thisfix div{padding:2px 0}
+  #events{flex:1;overflow-y:auto;font:12px var(--mono)}
+  #events h2{margin:8px 14px 4px}
+  .ev{display:grid;grid-template-columns:50px 1fr;gap:6px;padding:3px 14px;cursor:pointer;border-left:3px solid transparent}
+  .ev:hover{background:#171a1f}
+  .ev.cur{background:#1b2027;border-left-color:var(--ink)}
+  .ev .t{color:var(--dim);text-align:right}
+  .ev.transition .d{color:var(--ink)} .ev.chime .d{color:var(--pulling)}
+  .ev.suppressed .d{color:#d6b25e} .ev.rejected .d{color:var(--bad)}
+
+  #transport{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid #1a1d22;font:12px var(--mono)}
+  #transport button{min-width:34px;white-space:nowrap;padding:5px 7px}
+  #transport #play{min-width:78px}
+  #clock{color:var(--dim);margin-left:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #transport select{width:auto}
+  #keys{margin-left:auto;color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #timeline{flex:1;min-height:0;cursor:crosshair}
+  #drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0a0b0dcc;
+    border:2px dashed var(--attached);font:600 18px system-ui;color:var(--attached);z-index:9}
+  body.dragging #drop{display:flex}
+</style>
+</head>
+<body>
+<header>
+  <h1>FlowGen <span>· harness · doc 02 G5, one agent</span></h1>
+  <div id="origin">loading…</div>
+  <span id="v1" class="badge" title="FG-31 V1: does replay reproduce the recorded transitions?">V1 –</span>
+</header>
+
+<aside id="ctrl">
+  <h2>SOURCE</h2>
+  <div class="tabs" role="group">
+    <button id="tabSynth" aria-pressed="true">synthetic</button>
+    <button id="tabFile" aria-pressed="false">walk file</button>
+  </div>
+  <div id="srcSynth">
+    <div class="grid2">
+      <label style="grid-column:1/-1">pattern<select id="pattern"></select></label>
+      <label>seed<input id="seed" type="number" step="1" value="7"></label>
+      <label>σ (1σ, m)<input id="sigma" type="number" step="0.5" min="0.1" value="2"></label>
+      <label>R (m)<input id="radius" type="number" step="0.5" min="0.5" value="8"></label>
+      <label>&nbsp;<button id="gen" style="width:100%">generate</button></label>
+    </div>
+    <p class="note">FG-17 generator. σ is per-axis 1σ; fixes claim W3C 95% accuracy (σ × 2.45). boundary_loiter stands on the p = 0.90 edge for this R and σ.</p>
+  </div>
+  <div id="srcFile" hidden>
+    <label>flowgen.walk.v1 file<input id="file" type="file" accept=".json,application/json"></label>
+    <label style="margin-top:6px">session<select id="session"></select></label>
+    <p class="note">Or drop a file anywhere on the page. Field walks from FG-31, or a synthetic walk exported below.</p>
+  </div>
+  <div class="row"><button id="export">export walk</button><span class="note">as flowgen.walk.v1</span></div>
+  <div id="loadErr" class="err"></div>
+
+  <h2>TUNABLES <span class="note">— edit to re-run via withOverrides</span></h2>
+  <div class="row" style="margin:0 0 4px"><button id="reset">reset all</button>
+    <label style="display:flex;gap:5px;align-items:center;margin-left:auto"><input id="exitedIgnored" type="checkbox" style="width:auto">exited = ignored</label></div>
+  <div id="knobs"></div>
+  <div id="runinfo"></div>
+</aside>
+
+<main id="boxwrap"><canvas id="box" aria-label="the box: agent rings, fix, estimate with 1σ"></canvas></main>
+
+<section id="read">
+  <div id="now">
+    <div id="state">–</div>
+    <div id="stateSub"></div>
+    <dl class="kv" id="nums"></dl>
+    <div id="thisfix"></div>
+  </div>
+  <div id="events"><h2>EVENTS <span class="note">— click to jump</span></h2><div id="evlist"></div></div>
+</section>
+
+<section id="timewrap">
+  <div id="transport">
+    <button id="first" title="first frame (Home)">|◀</button>
+    <button id="prevEv" title="previous event ([)">◀◆</button>
+    <button id="back" title="step back (←, shift = 10)">◀</button>
+    <button id="play" title="play / pause (space)">▶ play</button>
+    <button id="fwd" title="step forward (→, shift = 10)">▶</button>
+    <button id="nextEv" title="next event (])">◆▶</button>
+    <button id="last" title="last frame (End)">▶|</button>
+    <select id="speed" title="playback speed"><option value="1">1×</option><option value="4">4×</option><option value="10" selected>10×</option><option value="30">30×</option></select>
+    <span id="clock"></span>
+    <span id="keys">← → step · shift ×10 · space play · [ ] events · drag the timeline</span>
+  </div>
+  <canvas id="timeline" aria-label="timeline: state, G1, p against thresholds, events"></canvas>
+</section>
+
+<div id="drop">drop a flowgen.walk.v1 file</div>
+<script type="module" src="/apps/harness/ui/main.ts"></script>
+</body>
+</html>

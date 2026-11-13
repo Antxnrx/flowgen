@@ -17,9 +17,10 @@
     "db:verify": "db/verify.sh",
     "db:psql": "docker compose -f db/docker-compose.yml exec db psql -U flowgen -d flowgen",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p apps/harness",
     "check": "npm run typecheck && npm test",
-    "table": "npm run table --workspace @flowgen/attach-core"
+    "table": "npm run table --workspace @flowgen/attach-core",
+    "harness": "npm run serve --workspace @flowgen/harness"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
