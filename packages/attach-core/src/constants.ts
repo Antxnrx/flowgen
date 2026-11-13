@@ -7,18 +7,23 @@
  * every value here equals the column default there, in both directions. Reading a .sql
  * file is not importing a database driver, so `attach-core` stays pure.
  *
- * The other **four** are exempted there, each with a written reason. {@link P_ATTACH},
+ * The other **eleven** are exempted there, each with a written reason. {@link P_ATTACH},
  * {@link P_DETACH} and {@link R_TARGET} are policy rather than per-agent knobs; {@link Z90}
- * is a superseded gate that parameterises nothing. A constant that is neither mirrored nor
- * exempted fails the suite.
+ * is a superseded gate that parameterises nothing. The last seven belong to the fix
+ * pipeline (FG-38), which runs once per fix *before* any agent is evaluated, so none of
+ * them can vary per agent: {@link V_FIX_MAX}, {@link V_STEPLESS_MAX} and
+ * {@link P_FIX_NOISE} are G0; {@link T_STILL} and {@link N_SCATTER_MIN} are G1 and
+ * `sigmaFrom`; {@link P_ACCURACY_W3C} and {@link P_ACCURACY_ANDROID} describe two platform
+ * APIs, not anything we chose. A constant that is neither mirrored nor exempted fails the
+ * suite.
  *
  * This paragraph said "thirteen" and "the other three" for one commit after FG-16 dropped
  * `z_attach`, because the test pinned the count in the *migration* header and not in this
  * one. It pins both now — doc 08 §Invariant C: a value stated in two places is pinned by a
  * test, or it is stated in one place. Prose that describes a number is a copy of it.
  *
- * Seven of these are marked **(tune)** in doc 02 and are starting hypotheses, not
- * results. None has been measured on hardware. Anything that reads them should read
+ * Nine of these are marked **(tune)** — seven by doc 02, two by FG-38 — and are starting
+ * hypotheses, not results. None has been measured on hardware. Anything that reads them should read
  * them from `agent_bubble` per agent, not import them — they are here so the defaults
  * have exactly one definition, not so they can be hard-coded a second time.
  */
@@ -137,3 +142,69 @@ export const TICK_HZ_ACTIVE = 1.0;
 
 /** Tick rate while idle, Hz. Battery. */
 export const TICK_HZ_IDLE = 0.2;
+
+// ---------------------------------------------------------------------------------------
+// The fix pipeline — doc 02 G0 and G1, upstream of every agent. FG-38.
+//
+// None of these can be per-agent, and that is the reason none has an `agent_bubble`
+// column: the pipeline decides where *the user* is, once per fix, and only then is that
+// position scored against each candidate. A per-agent G1 window would put the same user in
+// two places at once.
+// ---------------------------------------------------------------------------------------
+
+/**
+ * G0 ceiling, m/s. A fix implying faster motion than this is discarded. Doc 02 §Reference
+ * implementation `plausible`. A pedestrian product: cars and trains are out of scope.
+ */
+export const V_FIX_MAX = 10;
+
+/**
+ * G0 stepless ceiling, m/s. With **zero** steps counted since the previous accepted fix,
+ * motion faster than this is discarded. Doc 02 `plausible`. Only applies when the step
+ * count is known — a missing pedometer is not evidence of standing still.
+ */
+export const V_STEPLESS_MAX = 3;
+
+/**
+ * G0 noise allowance, as a confidence. **Not in doc 02; FG-38's correction to it.** (tune)
+ *
+ * Doc 02's `plausible` divides raw fix-to-fix distance by `dt`, which treats GPS noise as
+ * motion. Two independent fixes of one stationary user sit `Rayleigh(sigma * sqrt 2)` apart,
+ * so at sigma = 2 m and 1 Hz the stepless rule as written rejects **over half** of an honest
+ * stationary stream — and rejects it selectively, keeping the fixes that happen to land
+ * close together, which biases `sigmaFrom` low and makes every containment overconfident.
+ *
+ * So G0 subtracts the distance noise alone could explain before converting to a speed: the
+ * `P_FIX_NOISE` quantile of that Rayleigh, i.e. `minRadiusFor(P_FIX_NOISE, sigma_pair)`.
+ * At 0.999 a stationary pair is wrongly called motion one time in a thousand *before* the
+ * speed limit is even applied. `fix-pipeline/test/g0.test.ts` measures both forms.
+ */
+export const P_FIX_NOISE = 0.999;
+
+/**
+ * G1 window, ms: no steps counted for this long and the position mean freezes. Doc 02 G6
+ * "steps in last 3 s". Long enough to cover pedometer reporting latency — `CMPedometer`
+ * batches — and short enough that a user who stops is frozen before the attach dwell
+ * ({@link T_DWELL}) would have finished. (tune)
+ */
+export const T_STILL = 3000;
+
+/**
+ * Fewest stationary fixes `sigmaFrom` will measure scatter from; below it, sigma is the
+ * normalised platform accuracy. Doc 02 §Getting sigma, "over >= 8 fixes while stationary".
+ */
+export const N_SCATTER_MIN = 8;
+
+/**
+ * W3C `coords.accuracy` is the radius of **95%** confidence. {@link SIGMA_FALLBACK_DIV} is
+ * this, as a 2-D Rayleigh quantile in units of sigma — 2.4477, rounded to 2.45. The
+ * derivation is pinned in `fix-pipeline/test/sigma.test.ts`.
+ */
+export const P_ACCURACY_W3C = 0.95;
+
+/**
+ * Android `Location.getAccuracy()` is the radius of **68%** confidence — documented as a
+ * circle, so as a 2-D Rayleigh quantile it is 1.5096 sigma, not the "one sigma" its own
+ * docs call it. Same field name as W3C, a 1.62x different meaning. FG-15 §The trap.
+ */
+export const P_ACCURACY_ANDROID = 0.68;
