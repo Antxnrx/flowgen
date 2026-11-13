@@ -48,6 +48,9 @@ flowchart TD
     M -.->|"resolves the A2DP contradiction"| G
     M -.->|"revises STT, closes the AEC risk"| E
     K -.->|"adds earcon_event"| I
+    P["10 - Product spec"] --> Q["Decides nothing: says what FlowGen is, what is undecided, and where docs disagree"]
+    R["11 to 16 - product gaps"] -->|"consolidated by"| P
+    A -.->|"consolidated by"| P
 ```
 
 ## Documents
@@ -63,13 +66,28 @@ flowchart TD
 | 07 | [Audio path and voice loop](docs/07-audio-path-and-voice-loop.md) | Bluetooth profile, microphone, talk button, turn lifecycle, recovery | Transport settled; the two Voxora legs marked open |
 | 08 | [Work tracking and agent conventions](docs/08-work-tracking-and-agent-conventions.md) | How two AI agents record progress so two absent humans can read it | **Process, not product.** Both agents must read it before writing a ticket |
 | 09 | [v1 milestones](docs/09-v1-milestones.md) | What v1 is, in what order it gets built, and how each stage proves itself | **The plan.** Seven milestones, two parallel tracks, one merge point |
+| 10 | [Product spec](docs/10-product-spec.md) | What FlowGen is, for whom, and what v1 is not | **Consolidation. Decides nothing.** Lists 33 contradictions and 15 unowned gaps |
+| 11 | [Beachhead](docs/11-beachhead.md) | Who the first customer is | **Recommendation, awaiting Anton.** Bounded first, a campus with a fest. Unmerged, PR #7 |
+| 12 | [Business model](docs/12-business-model.md) | Who pays, how much, for what | **Recommendation, awaiting Anton.** Nothing tested with a buyer. Unmerged, PR #3 |
+| 13 | [Spoken language](docs/13-spoken-language.md) | Which languages the agents speak | **Recommendation, awaiting Anton.** Published coverage only, nothing run on a device. Unmerged, PR #4 |
+| 14 | [v1 platform](docs/14-v1-platform.md) | Which phone v1 runs on, and where React Native ends | **Recommendation, awaiting Anton.** Nothing measured. Unmerged, PR #2 |
+| 15 | [User experience](docs/15-user-experience.md) | Every screen, permission and sound, v1 and venue | **Specification, nothing built.** 17 open questions, 5 of them contradictions. Unmerged, PR #5 |
+| 16 | [What an agent is for](docs/16-agent-use-cases.md) | Use cases, and the content of v1's one agent | **Proposal.** The v1 agent's site facts are placeholders, filled on site at M5. Unmerged, PR #6 |
+| — | [Field-walk protocol](docs/protocols/field-walk.md) | What a field walk must show, decided before anyone walks | **Protocol, not yet executable.** Needs a walk recorder nobody owns. Unmerged, PR #8 |
 
-**Read order:** 01 for the commercial and legal frame, 03 for what the on-device decision
-changes about it, 04 for what the venue-session flow changes about both, then 02 for the
-interaction mechanics. For building: **05, then 06, then 07** — 05 is the schema everything
-writes into, and 07 depends on 06's threshold. **08 is read once, before touching the board,
-and is the only document that is not about the product. 09 is read before picking up any
-ticket** — it says which of these documents you are currently allowed to build against.
+Links to 11–16 and the protocol resolve once their pull requests merge. Docs 08 and 09 have
+newer versions on PR #1.
+
+**Read order:** **10 first.** It says what the product is, separates what is settled from
+what is only recommended, and points into everything below. Then 01 for the commercial and
+legal frame, 03 for what the on-device decision changes about it, 04 for what the venue-session
+flow changes about both, then 02 for the interaction mechanics. For building: **05, then 06,
+then 07** — 05 is the schema everything writes into, and 07 depends on 06's threshold. **08 is
+read once, before touching the board, and is the only document that is not about the product.
+09 is read before picking up any ticket** — it says which of these documents you are currently
+allowed to build against. 11–14 are read when the decision they recommend comes up, 15 before
+building any screen, 16 before writing any bundle, and the field-walk protocol before anyone
+walks.
 
 **Biggest single unknown:** whether **Voxora runs on-device or calls a server.** If it is
 server-side it contradicts doc 03's entire premise, and these venues have patchy signal. Doc 04
