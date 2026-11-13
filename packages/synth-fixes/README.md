@@ -99,8 +99,9 @@ these fixes by construction.
 | `outlierProb: p`, `outlierScale: s` | Gaussianity | multipath: a fraction of fixes `s×` wider | inflated to σ·√(1 − p + p·s²); `accuracy_m` still claims the core σ, as a platform would |
 
 Also: σ is a number or a piecewise-linear schedule (variable **within** a run);
-`accuracy_m` is claimed in the W3C 95% convention (`σ × SIGMA_FALLBACK_DIV`) or
-`android68` (σ), optionally mis-reported by a factor; reported speed is the magnitude of a
+`accuracy_m` is claimed in the `w3c` 95% convention (`σ × SIGMA_FALLBACK_DIV`, default) or
+as `sigma`, optionally mis-reported by a factor, and the run reports which as
+`run.accuracyConvention`; reported speed is the magnitude of a
 noisy velocity vector (Doppler, sd 0.1 m/s per axis), so a standing user reads a small
 positive speed; `speedNullProb` drops speeds; `steps_since_prev` is derived from distance
 walked at 0.7 m per step (120 steps a minute at 1.4 m/s).
@@ -149,6 +150,29 @@ in it restarts the window. The tail moves first — p90 is already 50% worse at 
 rate — and by 25% the median is past falsification test 4's "over ~3 s feels broken". So
 the question attach-state asked has a threshold now: **if real platforms drop speed on more
 than ~10% of `auto`-mode fixes, the null-speed rule needs a step-rate fallback.**
+
+## Fitting FG-38's fix pipeline (PR #10, unmerged as this lands)
+
+The intended order is `generate` → FG-38 `ingest(state, RawFix)` → `tickFor(estimate,
+anchor)` → `attach-state` `step`. This branch is **not** rebased onto FG-38; the two are
+kept compatible instead:
+
+- **`FixRow` → `RawFix` is a field copy** plus `accuracyConvention: run.accuracyConvention`
+  (the table has no column for it). Convention names are FG-38's: `w3c`, `sigma`.
+  `android` is left out on purpose — FG-38 defines it as the 68% 2-D radius (1.51σ) through
+  `P_ACCURACY_ANDROID`, which is not on `main`; adding it here first would be a third
+  definition (doc 02's prose says "one σ"). Add it as an import after FG-38 merges.
+- **Steps are always explicit integers.** `fix.steps_since_prev` is `NOT NULL DEFAULT 0`,
+  so a stored row cannot say "no pedometer" — it reads as "stood still", and G1 freezes on
+  it. FG-38's `RawFix` allows `null` for exactly this; this generator never produces it,
+  and a synthetic run cannot represent a pedometer-less phone until the migration can.
+  Migration 001 is left alone; that is a later ticket's call.
+- **Projection: `src/geo.ts` is a copy, and should be deleted after both merge.** FG-38
+  adds `toLocal` / `fromLocal` to `attach-core/src/geo.ts` with the same WGS84 constants
+  and the same argument order (`fromLocal` is this package's `toLatLon`). Until then
+  `geo.test.ts` pins this copy against the survey's, which keeps all three in agreement by
+  transitivity — but three copies is two too many (doc 08 Invariant C). Whoever merges
+  second: switch the imports, delete `src/geo.ts`, keep the survey round-trip test.
 
 ## What this package does not do
 

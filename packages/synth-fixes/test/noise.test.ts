@@ -45,14 +45,14 @@ test('accuracy_m is claimed in the platform convention, not as σ', () => {
   near(s.accOverSigma, SIGMA_FALLBACK_DIV, 0.03, 'W3C accuracy / measured σ');
   assert.equal(w3c.fixes[0]?.accuracyM, 4 * SIGMA_FALLBACK_DIV);
 
-  const android = generate({
+  const asSigma = generate({
     path: standStill({ durationS: 10 }),
     anchor: ANCHOR,
     seed: 1,
     sigma: 4,
-    accuracyConvention: 'android68',
+    accuracyConvention: 'sigma',
   });
-  assert.equal(android.fixes[0]?.accuracyM, 4);
+  assert.equal(asSigma.fixes[0]?.accuracyM, 4);
 
   // and a platform that lies: the label moves, the scatter does not
   const liar = generate({

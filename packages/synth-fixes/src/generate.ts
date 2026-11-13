@@ -48,13 +48,20 @@ export interface NoiseModel {
  * What `accuracy_m` means on the platform being imitated. Doc 02 §Getting σ, and FG-15
  * §The trap to avoid: the same field name carries two confidence levels ~1.6× apart.
  *
- * - `w3c95` (default) — the W3C 95% 2-D radius, `σ × SIGMA_FALLBACK_DIV` (2.45).
- * - `android68` — `Location.getAccuracy()`, documented as one σ.
+ * - `w3c` (default) — the W3C 95% 2-D radius, `σ × SIGMA_FALLBACK_DIV` (2.45).
+ * - `sigma` — already one standard deviation, as a surveyed point or a test fixture.
  *
  * The divisor is `attach-core`'s constant, imported, not restated: if 2.45 moves, what a
  * synthetic W3C fix claims moves with it.
+ *
+ * Names match FG-38's `RawFix.accuracyConvention` (`'w3c' | 'android' | 'sigma'`), so a
+ * synthetic row maps onto the fix pipeline's input without translation. **`android` is
+ * deliberately absent:** FG-38 defines it as the 68% 2-D radius, 1.51σ, via
+ * `attach-core`'s `P_ACCURACY_ANDROID`, which is not on `main` yet. Adding it here before
+ * that constant lands would be a third definition of a convention that already has two
+ * (doc 02's prose says "one σ"). Add it as an import once FG-38 merges.
  */
-export type AccuracyConvention = 'w3c95' | 'android68';
+export type AccuracyConvention = 'w3c' | 'sigma';
 
 export interface GenerateOptions {
   path: Path;
@@ -134,6 +141,12 @@ export interface SyntheticRun {
   fixes: FixRow[];
   /** Index-aligned with `fixes`. */
   truth: TruthSample[];
+  /**
+   * What every row's `accuracyM` means. Run-level, because the `fix` table has no column
+   * for it (FG-38 §What the `fix` table cannot carry) — a consumer building FG-38's
+   * `RawFix` copies this onto each fix.
+   */
+  accuracyConvention: AccuracyConvention;
 }
 
 /** 2026-01-01T00:00:00Z. Arbitrary, fixed, and far from 1970 so a zero is never mistaken for it. */
@@ -156,7 +169,7 @@ export function generate(o: GenerateOptions): SyntheticRun {
   const stepLengthM = o.stepLengthM ?? 0.7;
   const speedSd = o.speedSdMps ?? 0.1;
   const nullProb = o.speedNullProb ?? 0;
-  const convention = o.accuracyConvention ?? 'w3c95';
+  const convention = o.accuracyConvention ?? 'w3c';
   const misreport = o.accuracyMisreport ?? 1;
   const n = o.noise ?? {};
   const tau = n.correlationS ?? 0;
@@ -243,7 +256,7 @@ export function generate(o: GenerateOptions): SyntheticRun {
 
     const t = startMs + Math.round(tS * 1000);
     const { lat, lon } = toLatLon(o.anchor, { x: tr.x + ex, y: tr.y + ey });
-    const claimed = (convention === 'w3c95' ? sigma * SIGMA_FALLBACK_DIV : sigma) * misreport;
+    const claimed = (convention === 'w3c' ? sigma * SIGMA_FALLBACK_DIV : sigma) * misreport;
 
     fixes.push({
       sessionId,
@@ -273,6 +286,7 @@ export function generate(o: GenerateOptions): SyntheticRun {
     session: { id: sessionId, source: 'synthetic', label, startedAt: startMs },
     fixes,
     truth: out,
+    accuracyConvention: convention,
   };
 }
 
