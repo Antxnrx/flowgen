@@ -161,6 +161,194 @@ re-read instead of re-argued.
 
 ---
 
+## Summary
+
+### The segments, scored on the ticket's five axes plus two the evidence added
+
+| Segment | Adoption friction | Audience and agent density | Who pays | GPS | Signal | Legal exposure | Re-test / re-survey | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Campus with an annual outdoor fest** | Low. The fest gate is a QR moment. On ordinary days the campus gate is one too | ~32k/day at a large fest (G1). A resident population the rest of the year. Dozens of agents, layout designed by us and the campus | **Weakest of the bounded options.** Institution or fest sponsors. **No evidence found that either pays** | Middling: trees and buildings, G2 rows 2–3 | Usually good. Assumed, not measured | One landowner, one permission. Some first-years are under 18, so the gate is needed | **Daily** re-test. Survey once; the fest reuses the same anchors | **Recommended beachhead** |
+| **Outdoor mela or fair ground** (Surajkund, Hornbill) | Low. Ticketed gate | Highest: 20k–118k/day. Designed: Surajkund packs 1,183 huts into 43.5 acres | Organiser or stall sponsors. Both examples are **state-government organised**, so purchases go through tenders | **Best:** open sky, G2 row 1. Tents are unmeasured | Engineered at mega-events. Unknown at smaller ones | Government contract. Families and children | **Once a year**, 10–17 days. Re-survey each edition as the layout changes | **Second, and the first scale customer** |
+| **Ticketed heritage site** (ASI or state) | Low. Ticketed gate | ~19k/day at the Taj. Dozens of points per site | **Visitor-paid is evidenced** (01 row 6). But a free government app, Audio Odigos, already exists | Mixed: open lawns, plus multipath off monument walls | Varies by site | **Highest of the bounded options.** Only ASI-licensed guides may guide inside centrally protected monuments. Whether a talking agent counts as guiding is for counsel | Permanent; survey once | **Third. Needs an ASI or state partner and a legal opinion** |
+| **Expo or trade fair** (IITF) | Low | 71k–100k/day | Organiser | **Roofed: GPS does not work inside** | — | — | — | **Out of v1.** Roofed means v2+ (04) |
+| **Open-world trail or trek** | **High.** No gate, no QR anchor, no age gate. Install has to happen before arrival, which is doc 01's wall | **≤300/day** on a capped Karnataka trail. Agents sparse, spread over kilometres | The consumer. Detour shut down in 2018 with no sizeable following. VoiceMap survives as a 50%-royalty creator marketplace, which requires open placement | **Worst:** closed canopy, 3–11 m (mean) | Probably absent. This is doc 03's one well-placed argument, and it is unsourced | **High.** The forest department controls official routes. A certified nature guide is mandatory on all of them in Karnataka. Open placement adds IT Rules duties | Re-test needs travel. Re-survey grows with kilometres | **Not a beachhead** |
+| **Old-city heritage walk** (e.g. AMC Ahmedabad, daily since 1997) | Medium. A municipal walk has a start point but no perimeter | Tens per walk. Agents along a route | Municipality, or the consumer | **Worst of all:** urban canyon, 10–50 m | Good | Municipal permission. Religious sites on the route (Gujarat HC precedent) | Permanent | **Later. G2 rules it out until σ is known** |
+
+### If the recommendation is accepted, what it overturns
+
+Nothing below is applied. Docs 01–09 and the README belong to the consolidating agent, and the
+decision belongs to Anton. These are the edits that would follow from a "yes".
+
+| Where | Currently says | Would become |
+| --- | --- | --- |
+| 03 §Why this choice is coherent | *"You chose a consumer open world"* | The first customer is a bounded outdoor venue. The open world becomes a later consumer layer |
+| 03 §Why this choice is coherent | On-device is justified because *"trails have no signal"* | On-device is justified by doc 03's own cost and thermal rows and by DPDP (voice never leaves the device). Trail signal stops being the lead argument, because the lead customer is not on a trail |
+| README §Scope, *Deployment context* | Bounded outdoor venues **+ sparse open-world placement** | Bounded outdoor venues. The open world is deferred, with a stated re-entry condition (§Detail) |
+| README §Scope, *Placement authority* | *"anyone may place in the open world"* | Removed from near-term scope. It returns only together with a moderation and IT-Rules posture |
+| 04 §"Enclosed" means bounded | *"a festival, expo, fairground or campus"* | Festival, fairground, campus. **Expo moves to v2+**, because India's largest one is held indoors |
+| 09 §Open questions, *Where is the M6 walk?* | Decide at M5 | A tree-lined, building-adjacent **campus**: the beachhead's own ground type, and the environment 09 already says v1 is for |
+
+### What it costs
+
+| Cost | Severity | Why it is worth paying, or not |
+| --- | --- | --- |
+| The campus is the weakest payer among the bounded options | **High, and unevidenced** | Nothing found shows a university or a fest committee paying for an experience layer. The first deployment and the first invoice may be different customers. See §Open questions |
+| Gives up the widest story, "agents anywhere" | Medium | The story survives as a roadmap item. It does not survive as a beachhead, because G3 says we cannot survey it |
+| Festivals iterate once a year | High for melas | It is why the campus comes first. A fest on a campus inherits a ground that has been re-tested all year |
+| Campus connectivity is good, so on-device shows its advantage there least | Low | The advantage was never meant to be seen. It shows up as cost and privacy, not as a user-visible feature |
+| Melas are re-surveyed every edition | Medium | It is a bounded, schedulable job. A trail's survey cost is neither |
+
+---
+
+## Detail
+
+### The question is four questions, and only one of them is about markets
+
+"Who is the first customer?" sounds like a go-to-market question. In this repo it decides
+engineering:
+
+- **Pricing.** Doc 03 overturned doc 01 row 5: once marginal cost approaches zero, flat or
+  one-time venue pricing becomes viable. That conclusion only helps if there is a venue to
+  invoice. On a trail, the customer is the walker, and doc 01's open question applies at full
+  strength: *what price survives a free aggregator comp?*
+- **Onboarding.** Doc 04 found that one QR scan does three jobs: install prompt, age gate, and
+  a position anchor with σ ≈ 0. On a trail all three are missing at once. The install has to
+  happen before the user arrives. Age screening has no moment, so doc 04 G1's chain runs
+  backwards and accounts lose their legal footing. And `sigmaFrom` starts from a platform label
+  that doc 02 measured lying by ~1.6×.
+- **Survey.** G3.
+- **M6.** Doc 09 leaves it open. This memo proposes an answer, because the walk is most
+  informative where the first customer actually is.
+
+### Bounded beats open world on four of the five axes
+
+**Adoption friction.** Doc 01 G1 is the frame: 2.47% for a per-venue native app, 15–20% once
+the install step goes. Event-app vendors report 20–30% adoption without promotion, 55–65% with
+promotion, and 80%+ when the app is required for check-in. **These are vendor figures with
+undisclosed methods**, and a Cvent dataset of 2,000+ events puts the average at 48.5%. The
+direction is still unambiguous: an app that sits *in the entry path* is installed several times
+more often than one that does not. A venue gate puts FlowGen in the entry path. A trail has no
+entry path that we own.
+
+One honest exception: official trails in Karnataka now require **online booking** through the
+forest department. That is a pre-trip moment, and doc 03's cost table was right that pre-trip
+download "fits trail use naturally". But the forest department owns that moment, not us.
+
+**Density.** G1. A trail's audience is two orders of magnitude below any venue's. Agents are
+also spread out, so each one costs a survey walk and is heard by a handful of people.
+
+**Who pays.** Bounded venues have an organiser, a landowner or a sponsor, which is someone with
+a budget and a reason to want the layout to work. Doc 02 already says this about dedup:
+inside a venue, *"spacing is decided by someone with a commercial interest in the thing
+working."* The open world's payer is the consumer, and the closest comparables are discouraging.
+**Detour**, a GPS-triggered audio-walk app with professional content, never gained a sizeable
+following. Its software and tours were sold to Bose and the app shut down on 31 May 2018.
+**VoiceMap** survives on a different model, as a marketplace that pays creators a 50% royalty.
+That model works only if anyone can publish, which is exactly the open placement G3 shows we
+cannot support yet. In India, AudioCompass had ~300 points of interest across 15 tours by 2014,
+and HopOn India's reviews include a paid user whose app *"never detected my location"*. **That
+last one is a single anecdote**, but it is the failure mode doc 02 exists to prevent, and it
+happened at a large open monument.
+
+**Signal and GPS.** This is the one axis where the open world could have won, and it is the
+axis with the least evidence on either side:
+
+- Doc 03's *"trails have no signal"* is unsourced. Doc 04's *"these venues have patchy signal"*
+  is unsourced too. The nearest official figure is 6,34,019 of 6,44,131 villages with mobile
+  coverage as of October 2025. **Villages are not trails**, so it neither confirms nor refutes
+  doc 03, but it does mean the claim needs a measurement, not a citation.
+- At the largest crowd in India, the Maha Kumbh 2025, operators added 816 base stations and
+  received 35 MHz of temporary spectrum. Median 5G download still fell from 259.67 to
+  151.09 Mbps on the peak day. **Mega-events get engineered coverage. A college fest will
+  not.** Whether a 30k-person fest saturates its cells is unmeasured.
+- On GPS, G2 is decisive in the other direction. The open mela ground is the best
+  environment of any candidate, and a forest trail is among the worst.
+
+So the signal argument for trails is real but unmeasured. Even if it holds, it is an argument
+for *on-device inference*, which FlowGen already has. It is not an argument for *trails as the
+first market*.
+
+**Legal exposure.** This is the strongest asymmetry:
+
+- **Open placement in India has a precedent.** In 2016 the Gujarat High Court issued notice to
+  Niantic on a PIL arguing that Pokémon Go eggs appearing at Hindu and Jain places of worship
+  hurt religious sentiment under Article 25. An agent that *speaks* at a temple is a sharper
+  version of the same complaint.
+- **In the US**, Niantic settled a nuisance and trespass class action in 2019. It agreed to
+  remove locations on complaint, keep a complaint database, submit to three years of
+  independent audit, and pay $4M in fees.
+- **Anyone-may-place makes FlowGen an intermediary** under the IT Rules 2021. That means a
+  grievance officer, acknowledgement within 24 hours and resolution within 15 days. This is a
+  compliance function, not a feature.
+- **Trails are not open land.** Karnataka requires a certified nature guide on every official
+  route, carrying a GPS-enabled walkie-talkie. Placing an agent there is a conversation with
+  the forest department.
+- **Inside a bounded venue**, by contrast, the venue authors the agent set and a contract
+  governs it. Liability has an address.
+
+### Why a campus first, inside the bounded set
+
+The bounded options are close, and the case for a campus is made on **iteration**, not on
+size. Five reasons, in order of weight:
+
+1. **Every number in this project is unmeasured** (README §Health warning). The first customer
+   should be a place where the M0 and M6 measurements can be run again next week, not next
+   year. A mela runs 10–17 days a year. A campus is there every day.
+2. **The fest gives festival-scale load on ground that has already been surveyed.** We survey
+   once and use the result twice: all year for iteration, and once a year for a crowd. That
+   is the only option that gets both from one survey.
+3. **One gatekeeper.** A mela organised by a state tourism department buys through tenders. A
+   campus has a single office that can say yes. India has 1,168 universities and 45,473
+   colleges (AISHE 2021-22). That is a large number of small, reachable gatekeepers, which is
+   what a beachhead wants.
+4. **It is the honest GPS test.** Doc 09 already says a tree-lined, building-adjacent venue *"is
+   where σ actually fails, and is the environment v1 is for."* If attach works on a campus, it
+   works on a mela ground. The reverse does not follow. *The opposite argument, starting where
+   GPS is easiest, is legitimate, and G4 routes to it if FG-39 comes back bad under trees.*
+5. **Age and DPDP are exercised early.** A campus fest includes under-18s. DPDP Rule 10
+   commences 13 May 2027, and doc 04's DigiLocker gate is the mechanism. Finding its friction
+   at a campus fest is cheaper than finding it at a state mela.
+
+**The cost is the payer.** A campus is a credible *first deployment* and an unproven *first
+invoice*. Doc 01 row 5 lists sponsor-paid among the models that survive. Fests are sponsor-
+funded events, so an agent at a sponsor's stall is the obvious first price point. **No evidence
+was found that a sponsor will pay for one.** If Anton wants the first deployment and the first
+invoice to be the same customer, the mela moves up to first, and the cost is a once-a-year
+iteration loop.
+
+### What the trail argument gets right, and keeps
+
+The open-world case is not wrong. It is early. Three parts of it survive into the bounded plan
+unchanged:
+
+- **Offline-first.** Pre-downloaded tiles (doc 03), the bundle downloaded at the gate (doc 04
+  G5), and per-tool offline fallbacks all matter at a congested fest.
+- **One app across all places.** This was doc 03's real answer to doc 01's 2.47%. It holds
+  whether the places are venues or trails.
+- **Trails as a later layer, through the people who already control them.** Karnataka's
+  mandatory certified guide is an obstacle to placing agents freely. It is also a distribution
+  partner that already stands on every official route. *This is speculation and has had no
+  research.* It is recorded so the idea is not lost.
+
+**Re-entry condition for the open world.** Revisit when all three of these hold: a moderation
+and IT-Rules posture exists, a placement path exists that does not depend on us walking to
+every coordinate, and σ under canopy has been measured. Before then, "anyone may place"
+promises something the settled survey decision cannot deliver.
+
+### What would change this recommendation
+
+| If | Measured or decided by | The recommendation moves to |
+| --- | --- | --- |
+| σ is fatal under trees and fine in the open | `FG-39` | **Mela ground first.** It is G2's best row, and doc 09's picker-first fallback is not needed there |
+| σ is fatal everywhere | `FG-39` | Picker-first v1 (09 §The gate that is missing). Bounded becomes **more** important, because the picker only works when density is designed |
+| Voxora calls a server | `FG-34` | Campus strengthened, because of Wi-Fi. Trails ruled out entirely. Festival risk up, because of crowd congestion |
+| The earbud mic fails in crowd noise | `FG-11` | Campus off-fest, or heritage, first. Festivals wait for the Ray-Ban tier (07) |
+| A named outdoor venue offers a pilot with a date | Anton | **That venue**, whatever its type. 09 §Sizes: a date becomes a fixed point |
+| No sponsor or fest committee will pay | User research | Heritage moves up on visitor-paid evidence, **conditional on counsel's answer about ASI guiding** |
+| Counsel says an agent at an ASI site is not "guiding" | Counsel | Heritage becomes a co-equal second, with the Taj at ~19k/day on a permanent ground |
+
+---
+
 ## Sources
 
 ### Visitor numbers
