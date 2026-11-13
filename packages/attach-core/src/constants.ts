@@ -7,10 +7,15 @@
  * every value here equals the column default there, in both directions. Reading a .sql
  * file is not importing a database driver, so `attach-core` stays pure.
  *
- * The other **four** are exempted there, each with a written reason. {@link P_ATTACH},
+ * The other **seven** are exempted there, each with a written reason. {@link P_ATTACH},
  * {@link P_DETACH} and {@link R_TARGET} are policy rather than per-agent knobs; {@link Z90}
- * is a superseded gate that parameterises nothing. A constant that is neither mirrored nor
- * exempted fails the suite.
+ * is a superseded gate that parameterises nothing. {@link REARM_MS}, {@link SESSION_BUDGET}
+ * and {@link IGNORE_LIMIT} are doc 06's earcon suppression ladder (FG-18): limits on how
+ * often the *product* may speak up, which an agent must not be able to loosen for itself.
+ * A constant that is neither mirrored nor exempted fails the suite.
+ *
+ * Doc 06's reference implementation states the earcon numbers a second time, in prose and
+ * in code. `constants-match-doc06.test.ts` reads that document as text and pins them too.
  *
  * This paragraph said "thirteen" and "the other three" for one commit after FG-16 dropped
  * `z_attach`, because the test pinned the count in the *migration* header and not in this
@@ -55,6 +60,29 @@ export const P_DETACH = 0.1;
 
 /** Containment at which the presence earcon fires. Doc 06 §Trigger and delivery. */
 export const P_NOTIFY = 0.35;
+
+/**
+ * Per-agent earcon re-arm, ms: an agent that chimed may not chime again for 45 minutes.
+ * Doc 06 §Suppression policy — "the same agent announcing itself on every pass".
+ *
+ * The earcon's *global* cooldown is not declared here: doc 06 defines it as doc 02's
+ * {@link T_COOL}, and a second constant with the same value would be a second home for
+ * one number. `@flowgen/earcon` reads `T_COOL` directly.
+ */
+export const REARM_MS = 45 * 60_000;
+
+/**
+ * Earcon chimes allowed per session (one visit, doc 04). Doc 06 G5: the defence against
+ * habituation is scarcity, not rate-limiting — thirty agents firing once each is the
+ * problem, and no cooldown addresses it. Modelled, not measured; doc 06 §Open questions.
+ */
+export const SESSION_BUDGET = 5;
+
+/**
+ * Unanswered chimes after which an agent goes silent for the session. Doc 06 G5's
+ * ignore-decay: "stop pitching what was declined twice".
+ */
+export const IGNORE_LIMIT = 2;
 
 /**
  * Far-field 90% margin. **Superseded as a gate**; retained because the fallback sigma

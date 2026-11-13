@@ -46,9 +46,10 @@ const MIRRORS: Record<string, keyof typeof constants> = {
  * Constants that deliberately have no column, each with the reason it has none.
  *
  * A reason is required rather than a bare name, because "not stored" is otherwise an
- * unfalsifiable escape hatch: anything can be dropped in to make the test pass. All three
- * entries below are **policy** — true of the product, not of an agent — and storing any
- * of them per agent would let one agent redefine a term the rest of the system shares.
+ * unfalsifiable escape hatch: anything can be dropped in to make the test pass. Every
+ * entry below is either **policy** — true of the product, not of an agent, so storing it
+ * per agent would let one agent redefine a term the rest of the system shares — or no
+ * longer a parameter of anything (`Z90`).
  */
 const NOT_STORED: Record<string, string> = {
   P_ATTACH:
@@ -73,6 +74,19 @@ const NOT_STORED: Record<string, string> = {
     'the resulting radius. A per-agent copy would be the provenance of a decision already ' +
     'made, and it would drift from the radius it supposedly explains the moment anyone ' +
     'edited one without the other.',
+  REARM_MS:
+    'doc 06\'s earcon re-arm exists to stop an agent re-announcing itself on every pass. ' +
+    'A per-agent column would let the agent being restrained set its own restraint — a ' +
+    'venue tuning its statue to 30 s is precisely the nagging the rule prevents. FG-18 ' +
+    'reads it as session policy; a sweep passes it to selectEarcon as an argument.',
+  SESSION_BUDGET:
+    'counts chimes across every agent in a visit, so it is a property of the session, not ' +
+    'of any agent_bubble row — there is no single agent whose column it could be. Doc 06 ' +
+    'G5: scarcity across thirty agents is the whole defence against habituation.',
+  IGNORE_LIMIT:
+    'the user\'s twice-declined signal, applied to whichever agent they declined. Per-agent ' +
+    'storage would let an agent opt out of ignore-decay by raising its own limit, which ' +
+    'turns a user-protection rule into a placement-side knob. Same reasoning as REARM_MS.',
 };
 
 /** Parse the `create table agent_bubble (...)` block's column defaults. */
@@ -187,7 +201,8 @@ test('constants.ts tells the same story about itself', () => {
   const src = readFileSync(join(import.meta.dirname, '..', 'src', 'constants.ts'), 'utf8');
   const header = src.slice(0, src.indexOf('*/'));
   assert.ok(/\bTwelve\b/.test(header), 'the constants.ts header no longer states the count');
-  assert.ok(/\bfour\b/.test(header), 'the constants.ts header no longer states the exemptions');
+  assert.ok(/\bseven\b/.test(header), 'the constants.ts header no longer states the exemptions');
+  assert.equal(Object.keys(NOT_STORED).length, 7, 'the exemption count changed; update the header');
   for (const name of Object.keys(NOT_STORED)) {
     assert.ok(header.includes(name), `the constants.ts header does not mention ${name}`);
   }
