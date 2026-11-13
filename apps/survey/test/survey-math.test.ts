@@ -15,6 +15,7 @@ import {
   summarise,
   verdict,
 } from '../survey-math.js';
+import { noise } from './fixture.ts';
 
 /**
  * `survey-math.js` is the first code in this repo that turns latitude and
@@ -121,30 +122,6 @@ test('the projector is centred, oriented east-north, and metric', () => {
 
 // --- summarise, against a cloud of known sigma -------------------------------
 
-/** mulberry32 + Box-Muller, as used across this repo's statistical tests. */
-function noise(seed: number): () => number {
-  let a = seed >>> 0;
-  let spare: number | null = null;
-  return () => {
-    if (spare !== null) {
-      const s = spare;
-      spare = null;
-      return s;
-    }
-    const next = () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-    const u = Math.max(next(), 1e-12);
-    const v = next();
-    const r = Math.sqrt(-2 * Math.log(u));
-    spare = r * Math.sin(2 * Math.PI * v);
-    return r * Math.cos(2 * Math.PI * v);
-  };
-}
-
 /** A stationary scatter with per-axis sigma, reported at the W3C 95% radius. */
 function cloud(sigma: number, n: number, seed: number) {
   const lat0 = 12.9716;
@@ -171,8 +148,8 @@ test('summarise recovers the sigma it was given', () => {
 });
 
 test('the two sigma forms differ by exactly the n/(n-1) factor', () => {
-  // the biased form is doc 02's, and is normative. The gap is 7% at the n >= 8
-  // floor doc 05 puts on placement_survey, which is not nothing — a ten-minute
+  // the biased form is doc 02's, and is normative. The gap is 7% at sigmaFrom's n >= 8
+  // floor (doc 05 once put it on placement_survey too), which is not nothing — a ten-minute
   // run is the reason it stops mattering, and that is the argument for ten
   // minutes rather than thirty seconds.
   for (const n of [8, 30, 600]) {

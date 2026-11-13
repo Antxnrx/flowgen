@@ -62,9 +62,19 @@
 <p class="sub">Stand still. Keep the screen on and this tab in front. Ten minutes per site.</p>
 
 <fieldset>
-  <legend>Site</legend>
+  <legend>Purpose</legend>
+  <div class="row">
+    <div><label for="purpose">This run is</label><select id="purpose">
+      <option value="gate">σ gate measurement · FG-39</option>
+      <option value="placement">agent placement · FG-30</option>
+    </select></div>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend id="siteLegend">Site</legend>
   <div class="row" style="margin-bottom:10px">
-    <div><label for="site">Label</label><input id="site" value="site-1" autocapitalize="none" autocomplete="off"></div>
+    <div><label for="site" id="siteLabel">Label</label><input id="site" value="site-1" autocapitalize="none" autocomplete="off"></div>
     <div><label for="env">Environment</label><select id="env">
       <option value="open_sky">open sky</option>
       <option value="tree_cover">tree cover</option>
@@ -74,6 +84,23 @@
   </div>
   <div class="row">
     <div><label for="targetR">Intended agent radius R (m)</label><input id="targetR" type="number" inputmode="decimal" value="8" min="0.5" step="0.5"></div>
+    <div><label for="sky">Sky overhead</label><select id="sky">
+      <option value="clear">clear</option>
+      <option value="partly_cloudy">partly cloudy</option>
+      <option value="overcast">overcast</option>
+      <option value="rain">rain</option>
+    </select></div>
+  </div>
+</fieldset>
+
+<fieldset id="placementBox" hidden>
+  <legend>Placement</legend>
+  <div class="row" style="margin-bottom:10px">
+    <div><label for="operator">Operator</label><input id="operator" placeholder="your name" autocomplete="off"></div>
+  </div>
+  <div class="row">
+    <div><label for="agentId">Agent id. The same id re-surveys the same agent; paste one to re-survey from another phone</label>
+      <input id="agentId" autocapitalize="none" autocomplete="off" spellcheck="false" style="font-size:12px"></div>
   </div>
 </fieldset>
 
@@ -97,6 +124,8 @@
   <div class="cell"><div class="k">ACCURACY ÷ σ</div><div class="v" id="ratio">—</div><div class="e" id="ratioE">W3C 95% ⇒ 2.45 · 1σ ⇒ 1.00</div></div>
   <div class="cell"><div class="k">AXIS RATIO</div><div class="v" id="axis">—</div><div class="e" id="axisE">isotropic ⇒ 1.00 · kill &gt; 1.50</div></div>
 
+  <div class="cell wide" id="cmpCell" hidden><div class="k">VS LAST SURVEY OF THIS AGENT</div><div class="v sm" id="cmp">—</div><div class="e" id="cmpE">&nbsp;</div></div>
+
   <div class="cell"><div class="k">d₉₀ ÷ σ</div><div class="v" id="d90">—</div><div class="e" id="d90E">Rayleigh ⇒ 2.146</div></div>
   <div class="cell"><div class="k">REPORTED ACCURACY</div><div class="v" id="acc">—</div><div class="e" id="accE">median</div></div>
 </div>
@@ -114,23 +143,70 @@
 // browser loads. This script is the screen and nothing else.
 import {
   FLOOR, R_TARGET, SIGMA_FALLBACK_DIV, RAYLEIGH_D90, summarise, verdict,
+  PLACEMENT_SCHEMA, PLACEMENT_MIN_FIXES, compareSurveys,
 } from './survey-math.js';
 
 const GEO_OPTS = { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 };
 
 // --- state ----------------------------------------------------------------
-const S = { on: false, watch: null, fixes: [], t0: null, t1: null, lock: null, lastStamp: -1 };
+const S = { on: false, watch: null, fixes: [], t0: null, t1: null, lock: null, lastStamp: -1, surveyId: null };
 const $ = (id) => document.getElementById(id);
 const say = (t, cls = 'warn') => { $('msg').textContent = t; $('msg').className = cls; };
+const placing = () => $('purpose').value === 'placement';
 
-function storeKey() { return 'flowgen.survey.' + ($('site').value || 'site-1'); }
+// localStorage can throw (private mode, quota). Nothing here may depend on it
+// working; it saves typing and enables the re-survey comparison, nothing more.
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+/** crypto.randomUUID needs Safari 15.4; the fallback is the same v4 layout by hand. */
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The operator is one uuid per browser until `account` exists (phase 3). Opaque
+ * on purpose (doc 04: an account id is never a phone number); the name beside it
+ * is what a human reads.
+ */
+function operator() {
+  let o = load('flowgen.operator');
+  if (!o?.id) { o = { id: uuid(), name: '' }; keep('flowgen.operator', o); }
+  return o;
+}
+
+/** Agent ids are remembered per name, so standing at "gate-west" again re-surveys the same agent. */
+const agentKey = () => 'flowgen.agent-id.' + ($('site').value || 'site-1');
+const lastKey = (id) => 'flowgen.placement.last.' + id;
+
+// Gate runs keep the pre-FG-30 key, so an interrupted FG-39 run in a browser that
+// already has the page open is still recovered after this version loads.
+function storeKey() { return (placing() ? 'flowgen.placement.' : 'flowgen.survey.') + ($('site').value || 'site-1'); }
+
+/** The fields a placement file adds. ingest.ts validates every one of them. */
+function placementFields() {
+  return {
+    schema: PLACEMENT_SCHEMA,
+    survey_id: S.surveyId,
+    agent: { id: $('agentId').value.trim().toLowerCase(), name: $('site').value, radius_m: Number($('targetR').value) },
+    operator: { id: operator().id, name: $('operator').value.trim() || null },
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+}
 
 function snapshot() {
   const c = summarise(S.fixes);
   return {
     schema: 'flowgen.survey.v1',
+    ...(placing() ? placementFields() : {}),
     site: $('site').value,
     environment: $('env').value,
+    sky: $('sky').value,
     intended_radius_m: Number($('targetR').value),
     started_at: S.t0 ? new Date(S.t0).toISOString() : null,
     ended_at: S.t1 ? new Date(S.t1).toISOString() : null,
@@ -186,9 +262,16 @@ function onErr(e) {
 async function start() {
   if (!('geolocation' in navigator)) return say('this browser has no geolocation API');
   if (!window.isSecureContext) return say('not a secure context — geolocation needs https, not a LAN http:// address');
-  S.on = true; S.fixes = []; S.t0 = Date.now(); S.t1 = null; S.lastStamp = -1;
+  if (placing()) {
+    const id = $('agentId').value.trim();
+    if (id && !UUID_RE.test(id)) return say('agent id is not a uuid. Clear it to mint a new agent, or paste one from the database.');
+    if (!id) $('agentId').value = uuid();
+    keep(agentKey(), $('agentId').value.trim().toLowerCase());
+    keep('flowgen.operator', { ...operator(), name: $('operator').value.trim() });
+  }
+  S.on = true; S.fixes = []; S.t0 = Date.now(); S.t1 = null; S.lastStamp = -1; S.surveyId = uuid();
   $('go').textContent = 'Stop'; $('go').classList.add('on'); $('save').disabled = false;
-  for (const el of ['site', 'env']) $(el).disabled = true;
+  for (const el of LOCKED) $(el).disabled = true;
   say('waiting for the first fix…');
   try { S.lock = await navigator.wakeLock.request('screen'); } catch { /* iOS < 16.4, or denied */ }
   S.watch = navigator.geolocation.watchPosition(onFix, onErr, GEO_OPTS);
@@ -200,7 +283,7 @@ function stop() {
   S.watch = null;
   S.lock?.release().catch(() => {}); S.lock = null;
   $('go').textContent = 'Start'; $('go').classList.remove('on');
-  for (const el of ['site', 'env']) $(el).disabled = false;
+  for (const el of LOCKED) $(el).disabled = false;
   try { localStorage.setItem(storeKey(), JSON.stringify(snapshot())); } catch {}
   say(S.fixes.length + ' fixes held. Save / Share now.', 'note');
 }
@@ -211,12 +294,30 @@ document.addEventListener('visibilitychange', async () => {
   }
 });
 
+// Everything that describes the run is frozen while it runs: a label or an agent
+// id changed mid-hold would file the fixes under a place they were not taken at.
+const LOCKED = ['purpose', 'site', 'env', 'agentId', 'operator'];
+
 $('go').onclick = () => (S.on ? stop() : start());
 
 $('save').onclick = async () => {
   if (S.on) stop();
-  const json = JSON.stringify(snapshot(), null, 1);
-  const name = `survey-${$('site').value}-${$('env').value}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`;
+  const snap = snapshot();
+  if (placing()) {
+    // The page never refuses to hand over fixes: losing a ten-minute stand to a
+    // validation rule is the worst outcome available. The refusal lives at the
+    // database boundary instead, where ingest.ts and the migration both reject it.
+    if (S.fixes.length < PLACEMENT_MIN_FIXES) {
+      say(`only ${S.fixes.length} fixes, and a placement needs ${PLACEMENT_MIN_FIXES}. Saved anyway so nothing is lost, but ingest will refuse it: re-survey this point.`);
+    }
+    const c = summarise(S.fixes);
+    if (c && S.fixes.length >= PLACEMENT_MIN_FIXES) {
+      keep(lastKey(snap.agent.id), { surveyId: S.surveyId, lat: c.centroidLat, lon: c.centroidLon, sigma: c.sigma, startedAtMs: S.t0 });
+    }
+  }
+  const json = JSON.stringify(snap, null, 1);
+  const kind = placing() ? 'placement' : 'survey';
+  const name = `${kind}-${$('site').value}-${$('env').value}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '')}.json`;
   const file = new File([json], name, { type: 'application/json' });
   // Share first: on iOS it is the only route that reaches AirDrop, which is the
   // fastest way to the laptop. Download is the Android/desktop path.
@@ -277,7 +378,45 @@ function render() {
   $('acc').textContent = fmt(c.accMedian, 1) + ' m';
   $('accE').textContent = 'median of what the API claims';
 
+  renderComparison(c);
+
   draw(c, R);
+}
+
+/**
+ * The re-survey readout. compareSurveys() owns the judgement; this only shows it.
+ * The sidereal offset is what makes two surveys comparable: near 0 they saw the
+ * same GPS sky, near ±12 h the most different one.
+ */
+function renderComparison(c) {
+  if (!placing()) return;
+  const prev = load(lastKey($('agentId').value.trim().toLowerCase()));
+  if (!prev || prev.surveyId === S.surveyId || !c || !S.t0) {
+    $('cmp').textContent = prev ? '—' : 'first survey of this agent';
+    $('cmp').className = 'v sm';
+    $('cmpE').textContent = prev ? ' ' : 'it becomes the anchor; later surveys are compared against it';
+    return;
+  }
+  const k = compareSurveys(prev, { lat: c.centroidLat, lon: c.centroidLon, sigma: c.sigma, startedAtMs: S.t0 });
+  $('cmp').textContent = `moved ${fmt(k.displacementM, 1)} m · σ ${fmt(prev.sigma)} → ${fmt(c.sigma)} m`;
+  $('cmp').className = 'v sm ' + (k.consistent ? 'ok' : 'bad');
+  const sky = Math.abs(k.siderealOffsetMin) < 30 ? 'same GPS sky' : 'different GPS sky';
+  $('cmpE').textContent = (k.consistent
+    ? `within the 90% noise bound of ${fmt(k.bound90M, 1)} m`
+    : `past the 90% noise bound of ${fmt(k.bound90M, 1)} m: the point moved, or you are standing elsewhere`) +
+    ` · ${sky} (${fmt(k.siderealOffsetMin, 0)} min sidereal offset)`;
+}
+
+function showPurpose() {
+  const p = placing();
+  $('placementBox').hidden = !p;
+  $('cmpCell').hidden = !p;
+  $('siteLegend').textContent = p ? 'Agent' : 'Site';
+  $('siteLabel').textContent = p ? 'Agent name' : 'Label';
+  if (p) {
+    $('operator').value = operator().name || '';
+    $('agentId').value = load(agentKey()) || '';
+  }
 }
 
 function draw(c, R) {
@@ -326,13 +465,22 @@ function draw(c, R) {
 
 // Restore an interrupted run rather than losing it to a reload.
 (() => {
+  const last = load('flowgen.purpose');
+  if (last === 'gate' || last === 'placement') $('purpose').value = last;
+  showPurpose();
+  $('purpose').addEventListener('change', () => { keep('flowgen.purpose', $('purpose').value); showPurpose(); render(); });
+  $('site').addEventListener('input', () => { if (placing() && !S.on) $('agentId').value = load(agentKey()) || ''; });
   try {
     const prev = JSON.parse(localStorage.getItem(storeKey()) || 'null');
     if (prev?.fixes?.length) {
       S.fixes = prev.fixes;
+      // a run saved before survey ids existed still needs one to be ingestable
+      S.surveyId = prev.survey_id ?? uuid();
+      if (prev.agent?.id) $('agentId').value = prev.agent.id;
       S.t0 = prev.started_at ? Date.parse(prev.started_at) : null;
       S.t1 = prev.ended_at ? Date.parse(prev.ended_at) : Date.now();
       $('env').value = prev.environment ?? 'open_sky';
+      if (prev.sky) $('sky').value = prev.sky;
       $('save').disabled = false;
       say('recovered ' + prev.fixes.length + ' fixes from a previous run on this label — Save them, or Start to overwrite.');
     }
