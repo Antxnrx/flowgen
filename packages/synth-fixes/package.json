@@ -1,0 +1,20 @@
+{
+  "name": "@flowgen/synth-fixes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Synthetic fix rows: seeded, sigma-controllable walks shaped exactly like real `fix` rows. Pure.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@flowgen/attach-core": "*"
+  },
+  "devDependencies": {
+    "@flowgen/attach-state": "*"
+  },
+  "scripts": {
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'",
+    "sql": "node --no-warnings=ExperimentalWarning tools/emit-sql.ts"
+  }
+}
