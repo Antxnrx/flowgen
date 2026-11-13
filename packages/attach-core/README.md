@@ -30,7 +30,7 @@ harness (M2), and on a phone (M6) with no second implementation to keep in step.
 | `src/rice.ts` | The exact Rice / Marcum-Q integral. Windowed Simpson, 512 intervals. |
 | `src/bessel.ts` | `i0e(z)` — exponentially scaled `I₀`, which is what makes the integral not overflow. |
 | `src/normal.ts` | `phi` / `phiInverse` to ~machine epsilon. |
-| `src/constants.ts` | Doc 02 §Parameters, once. Mirrors `agent_bubble` column defaults. |
+| `src/constants.ts` | Doc 02 §Parameters and doc 06's earcon ladder, once. Mirrors `agent_bubble` column defaults. |
 | `tools/sweep.ts` | The measurement grid behind every "wrong by X" claim. Dev-only. |
 | `tools/gen-table.ts` | Generates `containment-table.md`. |
 | `containment-table.md` | **Start here if you want to check the maths without reading it.** |
@@ -166,6 +166,9 @@ anchored against something that shares **no code and no method** with it:
 - `constants.ts` against `db/001_phase1.up.sql` parsed as *text*, both directions, so a
   column added without a constant fails and a constant added without a column fails.
   Reading a `.sql` file is not importing a driver, so purity holds.
+- The earcon ladder's numbers (`REARM_MS`, `SESSION_BUDGET`, `IGNORE_LIMIT`, plus `T_COOL`
+  and `P_NOTIFY`) against doc 06's reference implementation and §Suppression policy table,
+  also parsed as text, because the doc is a second copy that cannot import the first.
 
 This is doc 08 **Invariant C** — *a value stated in two places is pinned by a test, or it
 is stated in one place* — which was written there after this package had tripped over it
