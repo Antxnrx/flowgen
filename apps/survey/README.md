@@ -1,7 +1,8 @@
 # `@flowgen/survey`
 
-The instrument for M0's σ gate. One page, no build, no network after load, and
-nothing about it reaches a database.
+The instrument for M0's σ gate, and the placement survey tool for M5. One page, no
+build, no network after load. The page never talks to a database; a placement file
+reaches one through `ingest.ts`, on the laptop.
 
 ## Motive
 
@@ -15,10 +16,12 @@ means anything until someone stands outside and measures the σ that feeds them.
 so plainly — *"every number above is a hypothesis"* — and lists the measurement as
 falsification test 1, first, because it is the cheapest way for the project to die.
 
-This page is that test. It is **not** the placement survey tool (`FG-30`), which writes an
+This page is that test. Since `FG-30` it is also the placement survey tool, which writes an
 agent anchor to the database and belongs to phase 3. The two are the same gesture — *stand
 still, log fixes, compute the scatter* — and `FG-30` is that plus **press save**. Pulling
-the measurement half forward costs a page and buys the gate.
+the measurement half forward cost a page and bought the gate; the placement half is a
+**Purpose** switch on the same page, so the two cannot drift into different maths. See
+[§Placement](#placement-fg-30).
 
 ## The chain this measures
 
@@ -90,7 +93,7 @@ Three sites, ten minutes each, one afternoon.
 | | |
 | --- | --- |
 | **where** | open sky · tree cover · between buildings. Doc 02 test 1's three environments, and the spread between them matters more than any single value |
-| **how long** | 10 min ≈ 600 fixes. The `n − 1` correction on σ is 7% at the `n ≥ 8` floor doc 05 puts on `placement_survey` and 0.1% at 600 — ten minutes is what makes the estimator's own bias stop mattering |
+| **how long** | 10 min ≈ 600 fixes. The `n − 1` correction on σ is 7% at `sigmaFrom`'s `n ≥ 8` floor, 0.17% at the 300-fix placement floor and 0.08% at 600 — ten minutes is what makes the estimator's own bias stop mattering |
 | **hold it** | in your hand, screen up, stationary. **Not** in a pocket: the body blocks sky and you would be measuring your trouser leg |
 | **stand still** | genuinely still. Any walking contaminates the scatter with real displacement, and σ reads high |
 | **screen** | the page takes a wake lock where the browser has one. On iOS also set Auto-Lock to Never — Safari suspends the tab on lock and the run silently stops |
@@ -142,15 +145,87 @@ test 7 needs every point.
 `db/001_phase1.up.sql` on purpose: a survey file is a `fix` insert with `source = 'live'`,
 and the first real track FG-20 replays can be one of these.
 
+## Placement (FG-30)
+
+Set **Purpose** to *agent placement*. The page then asks for three more things and saves
+a different file:
+
+| field | stored as | why |
+| --- | --- | --- |
+| agent name | `agent.name` | The label field doubles as it. Each name remembers its agent id on this phone, so standing at `gate-west` again re-surveys the same agent |
+| agent id | `placement_survey.agent_id` | Minted at the first Start. Paste an id from the database to re-survey that agent from a different phone |
+| operator | `surveyed_by` and `operator` | One opaque uuid per browser until `account` exists, plus the name you type |
+| sky overhead | `sky` | Asked in both modes. FG-30 wants it, and the comparison is what will show whether it matters |
+
+Time of day is recorded with the device's IANA zone. Environment is the same sky-view list
+FG-39 uses.
+
+The hold is the same ten minutes. **The floor is 300 fixes**, about five minutes. Below it
+the page still saves the file, because losing a stand to a validation rule is the worst
+outcome available, but warns that ingest will refuse it. The refusal lives at the database
+boundary, in `ingest.ts` and in the migration's own constraint.
+
+```bash
+# on the laptop, after AirDrop
+mv ~/Downloads/placement-*.json apps/survey/data/
+npm run db:up && npm run db:migrate          # once
+node apps/survey/ingest.ts apps/survey/data/placement-gate-west-*.json | npm run -s db:sql
+```
+
+`ingest.ts` recomputes σ, the centroid and every ratio from `fixes` with the same
+`summarise` the page ran. The page's `derived` block is ignored, and if it disagrees you
+get a warning. One bad file refuses the whole batch, so a half-ingested afternoon never
+exists. The schema and its seven deviations from doc 05 are in
+[`db/README.md`](../../db/README.md#migration-002-placement_survey-fg-30).
+
+### Re-survey is comparable, not just possible
+
+GPS error changes with time of day and with which satellites are overhead, so a second
+number taken under a different sky is not a before-and-after. Two things make it one:
+
+- **Where.** `compareSurveys` measures how far the centroid moved and checks it against a
+  90% noise bound, `2.146 × √(σ₁² + σ₂²)`. The bound assumes each centroid is a single draw
+  of its own σ, which is the loose end of what correlated fixes allow. A move past it means
+  the point moved, or the operator stood somewhere else. A move inside it proves nothing.
+- **Under what sky.** GPS satellites orbit twice per *sidereal* day, so the constellation
+  over a point repeats every 23 h 56 m 4 s, about four minutes earlier each calendar day.
+  The page shows the sidereal offset between the two surveys: near 0 means the same GPS sky,
+  near ±12 h the most different one. It is a proxy, because phones also use Galileo and
+  GLONASS, which repeat over 10 and 8 days, and the W3C API exposes no satellite list.
+
+While a placement runs, the page shows this live against the last saved survey of the same
+agent id on this phone. In the database, `placement_survey_drift` gives every survey's
+distance from the anchor and its local hour.
+
+**A re-survey never moves the agent.** The first survey of an id creates the agent at its
+centroid; later ones are stored beside it. Moving an anchor is a decision, not a side effect
+of standing somewhere again.
+
+### Which σ is stored
+
+The `n` form, doc 02's `sigmaFrom`. The `FG-30` handoff left this open; the reasoning is in
+[`db/README.md`](../../db/README.md#migration-002-placement_survey-fg-30). In short, an
+anchor's σ has to come from the same estimator as the live σ it gets compared with. At 300
+fixes the two forms differ by 0.17%. `fix_count` is stored beside it, so the `n − 1` form
+is recoverable exactly if the decision is ever reversed.
+
 ## Layout
 
 | path | what |
 | --- | --- |
 | `index.html` | The screen. No maths — it imports `survey-math.js` and renders. |
-| `survey-math.js` | The arithmetic. Plain `.js` because a browser must load it verbatim. |
-| `serve.ts` | Static file server, and the tunnel it spawns beside itself. Zero dependencies. |
+| `survey-math.js` | The arithmetic, including `compareSurveys` and the placement constants. Plain `.js` because a browser must load it verbatim. |
+| `serve.ts` | Static file server, and the tunnel it spawns beside itself. Zero dependencies. Serves an **allowlist**, `index.html` and `survey-math.js`, and nothing else. |
+| `ingest.ts` | A placement file in, the SQL that stores it out. Laptop only; never served. |
 | `test/survey-math.test.ts` | The cross-checks. `npm test --workspace @flowgen/survey`. |
-| `data/` | Measured runs land here. Committed — they are the gate's evidence. |
+| `test/placement.test.ts` | FG-30: migration 002 against the code, ingest, and comparability. |
+| `test/fixture.ts` | Synthetic surveys with a known answer. Also run by `db/verify.sh`. |
+| `data/` | Measured runs land here. Committed, because they are the evidence. **Never served, never deployed.** |
+
+**Deploying the page means copying exactly the files in `serve.ts`'s `PUBLIC` set.** Before
+FG-30 the server handed out anything under this directory, `data/` included, to anyone
+with the tunnel URL. A test now fails if `data/` or any `.ts` file is on the list, or if the
+page imports a module that is not.
 
 ## Three things worth defending
 
@@ -167,6 +242,12 @@ with a test, and `survey-math.test.ts` asserts all four against the originals, p
 that the page still *imports* the module rather than having had the maths pasted back into
 it during a quick fix. Without that second test the first four go vacuous.
 
+FG-30 added a second set with the same rule. The 300-fix floor, the `environment`, `sky`
+and `method` lists, and `ingest.ts`'s column list each also live in
+`db/002_placement_survey.up.sql`, and the environment and sky lists live in the page's
+`<select>`s as well. `placement.test.ts` reads the migration and the page as text and
+asserts all of them, both ways.
+
 **The projection is checked against the published WGS84 degree lengths.** This is the first
 code in the repo that converts latitude and longitude into metres, and a wrong projection
 does not throw — it returns a σ that is plausibly sized and quietly wrong by a few percent,
@@ -177,10 +258,16 @@ this is the reference it should be checked against.
 
 ## What it deliberately does not do
 
-- **No database.** It does not write `placement_survey`, which is not in the phase-1
-  migration anyway. The gate needs a number, not a row.
-- **No agent placement.** It never asks "where is the agent" — only "how badly does this
-  phone know where *it* is". Anchoring an agent is `FG-30`, phase 3.
+- **No database, from the page.** In gate mode nothing is written anywhere but a file; the
+  gate needs a number, not a row. In placement mode the page still only writes a file.
+  `ingest.ts` turns it into rows on the laptop, so a hold never depends on the laptop being
+  awake or the tunnel staying up.
+- **No agent placement in gate mode.** A gate run never asks "where is the agent", only
+  "how badly does this phone know where *it* is". Placement mode is the one that anchors.
+- **No coordinates from anywhere but this phone's own receiver.** Never Google Maps or any
+  Google Maps Platform API: doc 05 §Provenance, three separate licence violations, and a
+  surveyed agent set is exactly the derivative dataset their terms forbid. A test greps the
+  whole placement path for Google endpoints and for any network call from the page.
 - **No containment.** It imports none of `attach-core`'s probability code and does not need
   to: the three thresholds it reports are ratios, and the exact Rice integral has nothing to
   say about a scatter plot.
@@ -194,7 +281,8 @@ this is the reference it should be checked against.
 | --- | --- |
 | Does browser σ match native σ on the same phone? | The page reads the W3C API; a logger app reads the platform's. Doc 02 test 2 assumes the gap is in the *reported accuracy*, not in the *positions* — but Chrome on Android may also use a different location provider than a native app, which would move the scatter too. Running both at once is the only way to find out, and it is why the protocol above asks for two files |
 | Is 10 minutes long enough? | It kills the estimator bias, but GPS error is correlated over minutes — 600 fixes are not 600 independent samples, so the σ it reports has a wider confidence interval than √n suggests. Three sites and a re-run at one of them is the cheap check |
-| Should `sigmaFrom` keep dividing by `n`? | Doc 02 specifies `n`, so the page ships `n` and shows the `n − 1` form beside it. At the `n ≥ 8` floor `placement_survey` allows, the two differ by 7% — which matters for a 30-second survey and not for a 10-minute one. Resolve it when `FG-30` picks a survey duration, not before |
+| ~~Should `sigmaFrom` keep dividing by `n`?~~ | **Resolved by `FG-30`, pending Anton's review.** It keeps `n`, and `placement_survey` stores the `n` form. The placement floor rose from 8 to 300 fixes, where the two forms differ by 0.17%, and `fix_count` is stored so the `n − 1` form stays recoverable. Reasoning in [`db/README.md`](../../db/README.md#migration-002-placement_survey-fg-30) |
+| What is the GPS correlation time? | It decides how long a placement must be, which matters more than the divisor. 300 fixes is a floor on the estimator, not a claim that five minutes samples the error well. FG-39's three runs are the first data |
 | Do the survey files belong in a public repo one day? | They are precise coordinates of where Anton stood, with timestamps. The repo is private, which is why committing them is fine today. If it is ever opened, this directory is the first thing to check |
 
 ## Sources
@@ -203,7 +291,7 @@ this is the reference it should be checked against.
   §Three modes, the `sigmaFrom` reference implementation, and falsification tests 1, 2 and 7.
 - [`docs/05-data-model-and-contracts.md`](../../docs/05-data-model-and-contracts.md) —
   §Provenance (why we survey rather than source coordinates), and the `placement_survey`
-  sketch this page deliberately stops short of.
+  sketch that migration 002 implements, with seven deviations.
 - [`docs/08-work-tracking-and-agent-conventions.md`](../../docs/08-work-tracking-and-agent-conventions.md)
   — §Invariant C, which the four mirrored constants are governed by.
 - [`docs/09-v1-milestones.md`](../../docs/09-v1-milestones.md) — M0's gate ledger, and the
