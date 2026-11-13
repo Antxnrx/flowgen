@@ -17,7 +17,11 @@ import {
   SIGMA_MAX_M,
   TICK_HZ_ACTIVE,
   TICK_HZ_IDLE,
+  fromLocal,
+  T_STILL as T_STILL_MS,
 } from '@flowgen/attach-core';
+import { ingest, initial as pipelineInitial, tickFor } from '@flowgen/fix-pipeline';
+import type { RawFix } from '@flowgen/fix-pipeline';
 import { step, initial } from '../src/reducer.ts';
 import type { Agent, AttachState, State, Tick, Tunables } from '../src/types.ts';
 
@@ -503,6 +507,51 @@ function stationaryTrack(trueD: number, n: number, seed: number): Tick[] {
   });
 }
 
+/** The agent's anchor, for the tracks that arrive as raw fixes rather than as `d`. */
+const ANCHOR = { lat: 12.9716, lon: 77.5946 };
+
+/**
+ * {@link stationaryTrack}, as the raw fixes it came from: same seed, same draws in the same
+ * order, so the raw and filtered runs below are the same eight users. W3C accuracy that
+ * normalises to exactly `SIGMA`, so the pipeline's fallback sigma is the raw track's sigma.
+ */
+function stationaryFixes(
+  trueD: number,
+  n: number,
+  seed: number,
+  steps: number | null = 0,
+): RawFix[] {
+  const g = noise(seed);
+  return Array.from({ length: n }, (_, i) => {
+    const x = trueD + g() * SIGMA;
+    const y = g() * SIGMA;
+    return {
+      t: i * TICK_MS,
+      ...fromLocal(ANCHOR, { x, y }),
+      accuracyM: SIGMA * SIGMA_FALLBACK_DIV,
+      accuracyConvention: 'w3c',
+      speedMps: 0,
+      stepsSincePrev: steps,
+    };
+  });
+}
+
+/**
+ * Raw fixes through `@flowgen/fix-pipeline` (G0, G1) and into this reducer — the order doc
+ * 02 G6 draws. `tickFor`'s output goes straight into `step`, so `tsc` fails here if the
+ * pipeline's tick shape and {@link Tick} ever diverge.
+ */
+function runFiltered(from: AttachState, fixes: RawFix[], agent = AGENT) {
+  let p = pipelineInitial();
+  const ticks: Tick[] = [];
+  for (const f of fixes) {
+    const r = ingest(p, f);
+    p = r.state;
+    if (r.estimate) ticks.push(tickFor(r.estimate, ANCHOR));
+  }
+  return run(from, ticks, agent);
+}
+
 test('a stationary user never detaches, wherever they are standing', () => {
   // FG-16's first done-when, corrected. It was written as "zero transitions", and that is
   // not something this package can deliver — see the next test. What it *can* deliver, and
@@ -524,25 +573,94 @@ test('the reducer alone cannot make a stationary user quiet — G1 is what does 
   // A user standing 3 m off-centre in an 8 m agent, sigma = 2 m. The *user* never moves;
   // the estimate does, and 2.5-sigma excursions past the radius are routine over 20
   // minutes. Each one thins the audio and brings it back.
-  const raw = [1, 2, 3, 4, 5, 6, 7, 8].reduce(
+  const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+  const raw = SEEDS.reduce(
     (n, seed) => n + run(at('attached'), stationaryTrack(3, 1200, seed)).events.length,
     0,
   );
-  assert.ok(raw > 100, `expected the raw stream to be noisy, got ${raw} transitions`);
 
-  // The crudest imaginable G1: when no steps were taken, do not move the position at all.
-  // Real G1 freezes the running *mean* and keeps updating sigma, so it is strictly better
-  // than this. Even the crude version takes the same eight tracks to silence.
-  const frozen = [1, 2, 3, 4, 5, 6, 7, 8].reduce((n, seed) => {
-    let held: number | null = null;
-    const ticks = stationaryTrack(3, 1200, seed).map((k) => {
-      if (k.stepsSincePrev === 0 && held !== null) return { ...k, d: held };
-      held = k.d;
-      return k;
-    });
-    return n + run(at('attached'), ticks).events.length;
-  }, 0);
-  assert.equal(frozen, 0, 'the stationary freeze no longer silences the drift');
+  // The same eight users through the real fix pipeline (FG-38): G0, then G1 freezing the
+  // stationary *mean* and measuring sigma from the scatter. This replaced a three-line
+  // stand-in that latched a single fix.
+  const filtered = SEEDS.reduce(
+    (n, seed) => n + runFiltered(at('attached'), stationaryFixes(3, 1200, seed)).events.length,
+    0,
+  );
+
+  // The counterfactual stays asserted, exactly, so that if G1 ever stops working this test
+  // says what it cost rather than just going red: 166 transitions, every one of them audio
+  // thinning and recovering for a user who did not move.
+  assert.equal(raw, 166, `the raw stream changed — was 166 transitions, now ${raw}`);
+  assert.equal(filtered, 0, `the stationary freeze no longer silences the drift: ${filtered}`);
+
+  // And with no pedometer the freeze cannot engage — `stepsSincePrev: null` is "unknown",
+  // not "still" — so the same users cost exactly what G1 saves. That is the price of a
+  // platform without a step source, and why doc 02 resolved to native pedometers.
+  const blind = SEEDS.reduce(
+    (n, seed) =>
+      n + runFiltered(at('attached'), stationaryFixes(3, 1200, seed, null)).events.length,
+    0,
+  );
+  assert.equal(blind, raw, `no pedometer cost ${blind} transitions, not the raw ${raw}`);
+});
+
+test('through the pipeline, what is left is the settling window, and it is measured', () => {
+  // The grid FG-16 ran for detaches, run for *transitions*, raw against filtered. G1 only
+  // engages once no steps have been counted for T_STILL — doc 02 G6's "steps in last 3 s",
+  // which covers pedometer latency — so the first three fixes of a track pass through raw.
+  // Every filtered transition below the radius is in that window; none after it.
+  //
+  //   d      raw    filtered   last filtered transition
+  //   0 m       6      0       —
+  //   1 m      20      0       —
+  //   3 m     166      0       —
+  //   5 m    1409      4       inside the first T_STILL
+  //   7 m    1888      6       inside the first T_STILL
+  //   8 m     910     10       t = 301 s — the mean converges on d = R, a coin toss by definition
+  const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+  const expected: Array<[number, number]> = [[0, 0], [1, 0], [3, 0], [5, 4], [AGENT.radiusM - 1, 6]];
+  for (const [trueD, want] of expected) {
+    let total = 0;
+    for (const seed of SEEDS) {
+      let p = pipelineInitial();
+      let state = at('attached');
+      for (const f of stationaryFixes(trueD, 1200, seed)) {
+        const r = ingest(p, f);
+        p = r.state;
+        if (!r.estimate) continue;
+        const k = tickFor(r.estimate, ANCHOR);
+        const out = step(state, k, AGENT, DEFAULTS);
+        state = out.state;
+        total += out.events.length;
+        if (k.t >= T_STILL_MS) {
+          assert.deepEqual(out.events, [], `d = ${trueD} m, seed ${seed}: transition at t = ${k.t} after G1 engaged`);
+        }
+      }
+    }
+    assert.equal(total, want, `d = ${trueD} m: ${total} filtered transitions, measured ${want}`);
+  }
+
+  // on the radius itself: 910 raw, 10 filtered. Not zero, and not claimed to be.
+  const onRadius = SEEDS.reduce(
+    (n, seed) => n + runFiltered(at('attached'), stationaryFixes(AGENT.radiusM, 1200, seed)).events.length,
+    0,
+  );
+  assert.equal(onRadius, 10);
+});
+
+test('through the pipeline, a user who walks away still detaches exactly once', () => {
+  // G1 must not freeze a walker. The same walk as below, as raw fixes with a cadence.
+  const g = noise(99);
+  const walk: RawFix[] = Array.from({ length: 60 }, (_, i) => ({
+    t: i * TICK_MS,
+    ...fromLocal(ANCHOR, { x: 1.4 * i + g() * SIGMA, y: g() * SIGMA }),
+    accuracyM: SIGMA * SIGMA_FALLBACK_DIV,
+    accuracyConvention: 'w3c',
+    speedMps: 1.4,
+    stepsSincePrev: 2,
+  }));
+  const r = runFiltered(at('attached'), walk);
+  assert.deepEqual(r.path, ['attached->stretching', 'stretching->cooldown', 'cooldown->idle']);
 });
 
 test('the asymmetric band cuts boundary flips several-fold, and does not remove them', () => {

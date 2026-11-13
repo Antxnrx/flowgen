@@ -54,7 +54,7 @@ one user would be unorderable by anyone reading `attach_event` later.
 | --- | --- |
 | `src/types.ts` | The row shapes. Plain data, JSON-round-trippable, no methods. |
 | `src/reducer.ts` | `step` and `initial`. The whole machine, ~120 lines of decision. |
-| `test/reducer.test.ts` | 33 tests. The last four are the claim; the rest localise failure. |
+| `test/reducer.test.ts` | 36 tests. The last six are the claim; the rest localise failure. Three of them run raw fixes through `@flowgen/fix-pipeline` (FG-38) first. |
 
 ```bash
 npm test --workspace @flowgen/attach-state
@@ -129,11 +129,13 @@ So the done-when splits in two:
 | claim | owner | status |
 | --- | --- | --- |
 | a stationary user never **detaches** | this package | ✅ 0 across 5 distances × 8 seeds × 20 min |
-| a stationary user produces no **transitions** | G1, in the fix pipeline | ✅ demonstrated here with a 3-line stand-in |
+| a stationary user produces no **transitions** | G1, in [`fix-pipeline`](../fix-pipeline/README.md) | ✅ FG-38 — 166 → 0, asserted in `reducer.test.ts` |
 | a user who walks away detaches **exactly once** | this package | ✅ |
 
-The second row is not this package's to close. It needs a ticket of its own against the fix
-pipeline, and the stand-in in the test is a demonstration, not an implementation.
+The second row was not this package's to close, and FG-38 closed it: the three-line
+stand-in in `reducer.test.ts` is gone, and the same test now imports `@flowgen/fix-pipeline`
+and asserts 166 raw, 0 filtered — and 166 again with no pedometer, because G1 cannot freeze
+on a step count it does not have.
 
 ## Two changes this made elsewhere
 
