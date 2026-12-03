@@ -119,6 +119,23 @@ test('the projector is centred, oriented east-north, and metric', () => {
   assert.ok(east < north, 'a degree of longitude should be the shorter one at this latitude');
 });
 
+test('the projection is the same projection attach-core ships', () => {
+  // FG-38 put a second copy of this frame in attach-core/src/geo.ts, because the fix
+  // pipeline needs it and cannot import a browser file. Doc 08 Invariant C: two copies are
+  // pinned by a test. Bit-identical, not merely close — they are the same arithmetic.
+  for (const [lat0, lon0] of [[12.9716, 77.5946], [0, 0], [-33.86, 151.21], [64.1, -21.9]] as const) {
+    const p = projectorAt(lat0, lon0);
+    for (const [dlat, dlon] of [[1e-4, 0], [0, 1e-4], [-3e-4, 2e-4], [0.01, -0.01]] as const) {
+      const ours = p(lat0 + dlat, lon0 + dlon);
+      const theirs = core.toLocal({ lat: lat0, lon: lon0 }, { lat: lat0 + dlat, lon: lon0 + dlon });
+      assert.equal(ours.x, theirs.x, `x differs at ${lat0},${lon0} + ${dlat},${dlon}`);
+      assert.equal(ours.y, theirs.y, `y differs at ${lat0},${lon0} + ${dlat},${dlon}`);
+    }
+    const m = metresPerRadian(lat0);
+    assert.deepEqual(m, core.metresPerRadian(lat0));
+  }
+});
+
 // --- summarise, against a cloud of known sigma -------------------------------
 
 /** mulberry32 + Box-Muller, as used across this repo's statistical tests. */

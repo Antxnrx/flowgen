@@ -1,0 +1,21 @@
+{
+  "name": "@flowgen/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The single headless runner: fix-pipeline -> attach-state -> earcon, per fix. Live, synthetic and replay all run through it; only fix.source differs. Plus the flowgen.walk.v1 export/import format.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@flowgen/attach-core": "*",
+    "@flowgen/attach-state": "*",
+    "@flowgen/earcon": "*",
+    "@flowgen/fix-pipeline": "*",
+    "@flowgen/synth-fixes": "*"
+  },
+  "scripts": {
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'",
+    "replay": "node --no-warnings=ExperimentalWarning tools/replay.ts"
+  }
+}

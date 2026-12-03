@@ -46,9 +46,10 @@ const MIRRORS: Record<string, keyof typeof constants> = {
  * Constants that deliberately have no column, each with the reason it has none.
  *
  * A reason is required rather than a bare name, because "not stored" is otherwise an
- * unfalsifiable escape hatch: anything can be dropped in to make the test pass. All three
- * entries below are **policy** — true of the product, not of an agent — and storing any
- * of them per agent would let one agent redefine a term the rest of the system shares.
+ * unfalsifiable escape hatch: anything can be dropped in to make the test pass. Every
+ * entry below is either **policy** — true of the product, not of an agent, so storing it
+ * per agent would let one agent redefine a term the rest of the system shares — or no
+ * longer a parameter of anything (`Z90`).
  */
 const NOT_STORED: Record<string, string> = {
   P_ATTACH:
@@ -73,6 +74,41 @@ const NOT_STORED: Record<string, string> = {
     'the resulting radius. A per-agent copy would be the provenance of a decision already ' +
     'made, and it would drift from the radius it supposedly explains the moment anyone ' +
     'edited one without the other.',
+  REARM_MS:
+    'doc 06\'s earcon re-arm exists to stop an agent re-announcing itself on every pass. ' +
+    'A per-agent column would let the agent being restrained set its own restraint — a ' +
+    'venue tuning its statue to 30 s is precisely the nagging the rule prevents. FG-18 ' +
+    'reads it as session policy; a sweep passes it to selectEarcon as an argument.',
+  SESSION_BUDGET:
+    'counts chimes across every agent in a visit, so it is a property of the session, not ' +
+    'of any agent_bubble row — there is no single agent whose column it could be. Doc 06 ' +
+    'G5: scarcity across thirty agents is the whole defence against habituation.',
+  IGNORE_LIMIT:
+    'the user\'s twice-declined signal, applied to whichever agent they declined. Per-agent ' +
+    'storage would let an agent opt out of ignore-decay by raising its own limit, which ' +
+    'turns a user-protection rule into a placement-side knob. Same reasoning as REARM_MS.',
+  V_FIX_MAX:
+    'fix pipeline, G0 (FG-38). Decides whether a *fix* is believable, once, before any ' +
+    'agent is scored — a per-agent value would accept a fix for one agent and reject the ' +
+    'same fix for another, placing one user in two places.',
+  V_STEPLESS_MAX:
+    'fix pipeline, G0 (FG-38). Same reason as V_FIX_MAX: plausibility is a property of the ' +
+    'fix and the body producing it, not of whichever agent happens to be nearby.',
+  P_FIX_NOISE:
+    'fix pipeline, G0 (FG-38). The confidence at which fix-to-fix distance is attributed to ' +
+    'noise rather than motion. Per-user by construction, like the rest of G0.',
+  T_STILL:
+    'fix pipeline, G1 (FG-38). Whether the user is standing still is one fact about one ' +
+    'person; a per-agent window would freeze the mean for one agent and not for another.',
+  N_SCATTER_MIN:
+    'fix pipeline, sigmaFrom (FG-38). Sigma is measured once per user from their own ' +
+    'stationary scatter and then shared by every candidate — doc 02 §Getting sigma.',
+  P_ACCURACY_W3C:
+    'a fact about the W3C Geolocation specification, not a choice anyone here made. ' +
+    'sigma_fallback_div is the tunable derived from it, and that one *is* stored.',
+  P_ACCURACY_ANDROID:
+    'a fact about Android\'s Location.getAccuracy() documentation, not a choice. Storing it ' +
+    'per agent would let an agent redefine what a platform API means.',
 };
 
 /** Parse the `create table agent_bubble (...)` block's column defaults. */
@@ -187,7 +223,14 @@ test('constants.ts tells the same story about itself', () => {
   const src = readFileSync(join(import.meta.dirname, '..', 'src', 'constants.ts'), 'utf8');
   const header = src.slice(0, src.indexOf('*/'));
   assert.ok(/\bTwelve\b/.test(header), 'the constants.ts header no longer states the count');
-  assert.ok(/\bfour\b/.test(header), 'the constants.ts header no longer states the exemptions');
+  assert.ok(/\bfourteen\b/.test(header), 'the constants.ts header no longer states the exemptions');
+  assert.equal(Object.keys(NOT_STORED).length, 14, 'NOT_STORED and the header disagree on fourteen');
+
+  // and the (tune) count, which FG-38 moved from seven to nine. The header's own mention of
+  // the marker is excluded; every other occurrence is one constant's docstring.
+  const tuned = (src.slice(src.indexOf('*/')).match(/\(tune\)/g) ?? []).length;
+  assert.equal(tuned, 9, `constants.ts marks ${tuned} constants (tune)`);
+  assert.ok(/\bNine of these\b/.test(header), 'the header no longer states the (tune) count');
   for (const name of Object.keys(NOT_STORED)) {
     assert.ok(header.includes(name), `the constants.ts header does not mention ${name}`);
   }

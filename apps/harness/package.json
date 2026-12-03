@@ -1,0 +1,19 @@
+{
+  "name": "@flowgen/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "M2's visible box: one agent, its fixes, sigma, p and state, scrubbable, every number off a @flowgen/sim frame. No build step, no dependencies beyond the workspace.",
+  "dependencies": {
+    "@flowgen/attach-core": "*",
+    "@flowgen/attach-state": "*",
+    "@flowgen/earcon": "*",
+    "@flowgen/fix-pipeline": "*",
+    "@flowgen/sim": "*",
+    "@flowgen/synth-fixes": "*"
+  },
+  "scripts": {
+    "serve": "node --no-warnings=ExperimentalWarning serve.ts",
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'"
+  }
+}

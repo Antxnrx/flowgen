@@ -1,0 +1,16 @@
+{
+  "name": "@flowgen/earcon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Doc 06's earcon selection and suppression ladder as a pure function. No clock, no database, no I/O.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@flowgen/attach-core": "*"
+  },
+  "scripts": {
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'"
+  }
+}

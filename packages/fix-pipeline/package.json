@@ -1,0 +1,16 @@
+{
+  "name": "@flowgen/fix-pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Doc 02 G0 and G1 as a pure reducer over raw fixes. No clock, no database, no platform API.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@flowgen/attach-core": "*"
+  },
+  "scripts": {
+    "test": "node --no-warnings=ExperimentalWarning --test 'test/*.test.ts'"
+  }
+}

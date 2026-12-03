@@ -1,0 +1,11 @@
+{
+  // The browser half of the harness. Root tsconfig checks model.ts, serve.ts and the tests
+  // with node's types; this one checks ui/ with the DOM's and without node's, so a package
+  // that reached for `window` or `process` would fail one of the two.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["ui/**/*.ts", "model.ts"]
+}
