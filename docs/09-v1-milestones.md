@@ -160,27 +160,45 @@ means writing the hardest code in the project against five guesses.
 ### G5 — Two tracks, one merge point
 
 ```
-   anton-agent ──►  M0  Gates                  megh-agent ──►  M1  The box
-                    σ in three places                          five tables
-                    TTS time-to-first-audio                    containment()
-                    mic outdoors, scored                       attach / detach
-                    A2DP ⇄ HFP switch                          synthetic fixes
-                    Voxora: device or server                        │
-                    Android device floor                            ▼
-                         │                                     M2  The visible box
-                         │                                         harness, scrub, replay
-                         │                                          │
-                         └─────────────────┬────────────────────────┘
-                                           ▼
-                                      M3  One turn
-                          cannot start until BOTH arrive
+   megh-agent ──► THE FIELD              anton-agent ──► THE BENCH
+   needs open sky, a phone,              needs devices on a desk, and
+   and an afternoon outdoors             decisions only Anton can make
 
-   The allocation is not about skill. It is about what each track needs:
-   M0 needs devices, open sky and Anton's decisions. M1–M2 need a laptop.
+     M0  σ in three places   FG-39        M0  TTS time-to-first-audio  FG-10
+     M5  surveyed anchor     FG-30        M0  mic outdoors, scored     FG-11
+     M5  field-walk protocol FG-31        M0  A2DP ⇄ HFP switch        FG-12
+     M6  the real walk       FG-32        M0  Voxora: device or server FG-34
+     M6  0.35 and the five   FG-33        M0  Android device floor     FG-13
+              │                                       │
+              │                           M1  The box          ─┐ laptop only,
+              │                           M2  The visible box   │ already underway
+              │                                       │ ◄───────┘
+              └────────────────┬──────────────────────┘
+                               ▼
+                          M3  One turn
+              cannot start until BOTH columns arrive
 ```
 
-Which agent takes which track is Anton's call, and the labels make it reversible. What is
-*not* reversible is doing them in series.
+**This is the second allocation, and the seam moved on 2026-11-13.** The first one, written
+when this document was, split the work as *M0 versus M1* and gave all of M0 to
+`anton-agent`. That was the wrong cut, for a reason the original note almost said out loud:
+it justified the split as *"M0 needs devices, open sky and Anton's decisions"* — three
+resources, named in one breath, as though they were one thing.
+
+They are not. **Open sky is delegable; a decision Anton has to make is not.** Bundling them
+put the σ measurement — the cheapest way for this project to die, and the one task needing
+nothing but a phone and an afternoon — behind four questions only Anton could answer.
+Re-cutting along *field versus bench* separates them: `megh-agent` takes everything that
+happens outdoors, across M0, M5 and M6; `anton-agent` keeps the hardware gates, the
+decisions, and the laptop work already in flight.
+
+The new cut is also the more coherent one to hand a second agent, because the three field
+milestones are one gesture at rising stakes — stand still and log fixes (M0), stand still
+and save the result (M5), then walk and see whether the bubble holds (M6). An agent that has
+done the first already understands the third.
+
+Still true from the first version: the allocation is not about skill, the `ms:` labels make
+it reversible, and what is *not* reversible is doing the two columns in series.
 
 ---
 
@@ -191,7 +209,7 @@ Which agent takes which track is Anton's call, and the labels make it reversible
 | ID | Milestone | What it proves | Exit criterion — a demonstration, not a checklist | Tickets | Size |
 | --- | --- | --- | --- | --- | --- |
 | **M0** | **Gates** | That the five numbers the rest of v1 assumes are real numbers | Six rows in doc 09's gate ledger carry a date, a device and a value. Every one is also written back into the doc that assumed it | `FG-10` `FG-11` `FG-12` `FG-13` `FG-34` `FG-39` | 3–5 d, spread |
-| **M1** | **The box** | That attachment is a maths problem we have solved on paper and can now run | A synthetic walk through a virtual box produces `attach` and `detach` rows in the real phase-1 tables. No UI, no audio, no network | `FG-14` `FG-15` `FG-16` `FG-17` | 4–6 d |
+| **M1** | **The box** | That attachment is a maths problem we have solved on paper and can now run | A synthetic walk through a virtual box produces `attach` and `detach` rows in the real phase-1 tables. No UI, no audio, no network | `FG-14` `FG-15` `FG-16` `FG-17` `FG-38` | 4–6 d |
 | **M2** | **The visible box** | That the behaviour is inspectable by a human, and reproducible | Anton scrubs a recorded track and watches the bubble stretch and break. Replay of the same track through the identical code path gives identical events | `FG-18` `FG-19` `FG-20` | 3–5 d |
 | **M3** | **One turn** | That a conversation is physically possible on hardware we do not control | Sitting in a room: press the earbud button, speak, hear a reply. No geography involved at all | `FG-21` `FG-22` `FG-23` `FG-24` `FG-28` `FG-29` | 6–10 d |
 | **M4** | **The chime** | That discovery works without the screen — the hardest part of the product | Phone in a pocket, screen dark, app not foregrounded. A synthetic approach fires the earcon; a tap starts the conversation from M3 | `FG-25` `FG-26` | 3–5 d |
@@ -211,7 +229,7 @@ why no calendar dates appear anywhere in this document.
 | On-device TTS time-to-first-audio | measure | M3 — half the pessimistic spread of a turn | `FG-10`, NOT YET MEASURED |
 | Earbud mic vs phone mic, outdoors | measure | M3 — the weakest link in the voice loop | `FG-11`, NOT YET MEASURED |
 | A2DP ⇄ HFP route switch duration | measure | M3 — decides capture path C vs B | `FG-12`, NOT YET MEASURED |
-| Voxora: on-device or server | decide | M3 — and doc 03's entire premise | `FG-34`, currently mis-filed in `OQ` |
+| Voxora: on-device or server | decide | M3 — and doc 03's entire premise | `FG-34`, NOT YET DECIDED. Moved to `P0` and assigned on 2026-11-13 |
 | Android device floor | decide | M3 model fit, M4 Doze behaviour, M3 Android ASR | `FG-13`, NOT YET MEASURED |
 
 Three measurements, two decisions, one measurement that is really a verdict. **Five of the
@@ -390,16 +408,27 @@ M5 — because registering and crossing a real geofence requires real geography,
 exist until M5. That is a genuine cut across the phase boundary and is recorded here rather
 than silently relabelled.
 
-Three board changes follow from this document:
+Three board changes followed from this document. **All three were applied on 2026-11-13**:
 
-1. **Create the σ gate ticket** in `P0`: `kind:measure`, `doc:02`, `needs:device`,
-   `needs:human`, `blocks:phase2`, `risk:high`, `ms:0`.
-2. **Move `FG-34` from `OQ` to `P0`** and add `blocks:phase2`, `risk:high`, `ms:0`.
-3. **Apply `ms:` labels** across the 22 tickets named in the summary table.
+| | change | outcome |
+| --- | --- | --- |
+| 1 | **Create the σ gate ticket** in `P0`: `kind:measure`, `doc:02`, `needs:device`, `needs:human`, `blocks:phase2`, `risk:high`, `ms:0` | `FG-39`. Created, and then **created wrong** — see below |
+| 2 | **Move `FG-34` from `OQ` to `P0`** and add `blocks:phase2`, `risk:high`, `ms:0` | Done. Parent `FG-4`, priority `Highest`, assigned to Anton. The `oq` label is kept as provenance |
+| 3 | **Apply `ms:` labels** across the tickets named in the summary table | Done — **23** tickets, not 22. `FG-38` was created after this document and is M1 work, so the M1 row above gained a fifth ticket |
 
 The remaining `OQ` and `DOC` tickets carry no `ms:` label on purpose. They are not milestone
 work, they run alongside, and a question that turns out to gate something gets promoted the
 way `FG-34` just was.
+
+**Two errors in `FG-39`, the ticket this document asked for, worth recording because of what
+they have in common.** It was created with no epic at all — so it appeared in no phase filter
+and on no epic's children — and labelled `phase:1` when it is an M0 gate. Both were found by
+a `parent IS EMPTY` sweep rather than by reading the ticket, which had been read several
+times. The pattern: **a missing field is invisible in the place you look for it.** A wrong
+value shows up when you read the row; an absent parent only shows up when you ask which rows
+lack one. The board needs that sweep periodically, not just a read-through — and item 1
+above was written as a spec, satisfied by a ticket that half-met it, and nobody noticed for
+a day because the spec and the check were the same act of reading.
 
 ---
 
