@@ -216,6 +216,14 @@ create table placement_survey (
 `method` exists so a coordinate's quality is never guessed. A `map_pick` is a hint; a
 `gps_average` with 30 fixes is evidence. The bubble code is allowed to treat them differently.
 
+> **Implemented 2026-11-14 by `FG-30`, with seven deviations.** The authoritative schema is
+> [`db/002_placement_survey.up.sql`](../db/002_placement_survey.up.sql); the sketch above is
+> kept as the published shape. Its three largest problems: `agent_id` as primary key makes
+> re-survey a key conflict, `fix_count >= 8` not-null rejects every `map_pick` (which has no
+> fixes), and 8 is too few for the one σ an anchor carries for life, so `gps_average` now
+> needs 300. A "`gps_average` with 30 fixes" in the paragraph above would be refused. All
+> seven, with reasons, are in [`db/README.md`](../db/README.md) §Migration 002.
+
 ### Pool envelope: the schema *is* the security control
 
 Doc 03 established that agent-to-agent prose is an injection vector a 1–2B model cannot defend

@@ -28,7 +28,7 @@
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { join, normalize } from 'node:path';
+import { join } from 'node:path';
 
 const ROOT = import.meta.dirname;
 const PORT = Number(process.env.PORT ?? 8080);
@@ -42,16 +42,31 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
 };
 
+/**
+ * The only files this server will hand out, and so the only files any deploy of
+ * this page should copy. An allowlist, not a denylist: `data/` holds precise,
+ * timestamped coordinates of where a named person stood, `ingest.ts` and the
+ * tests are not for phones, and the tunnel makes this directory world-reachable
+ * for as long as it runs. Before FG-30 the server served anything under ROOT,
+ * survey files included, to anyone holding the URL.
+ *
+ * `test/placement.test.ts` asserts every module `index.html` imports is in here —
+ * forget one and the page loads in the field with no behaviour at all — and that
+ * nothing under `data/` ever is.
+ */
+const PUBLIC = new Set(['index.html', 'survey-math.js']);
+
 const server = createServer((req, res) => {
-  // `normalize` collapses `..` before the prefix check, so a crafted path cannot
-  // climb out of this directory. There is nothing secret here, but the tunnel
-  // makes it briefly world-reachable and the repo root is one level up.
-  const rel = normalize(decodeURIComponent((req.url ?? '/').split('?')[0]!));
-  const path = join(ROOT, rel === '/' ? 'index.html' : rel);
-  if (!path.startsWith(ROOT)) {
-    res.writeHead(403).end('forbidden');
+  // no decodeURIComponent: every allowed name is plain ASCII, so an encoded path
+  // can only ever miss — and decoding a malformed `%` throws, which would take the
+  // server down mid-session
+  const rel = (req.url ?? '/').split('?')[0]!.replace(/^\/+/, '');
+  const name = rel === '' ? 'index.html' : rel;
+  if (!PUBLIC.has(name)) {
+    res.writeHead(404).end('not found');
     return;
   }
+  const path = join(ROOT, name);
   readFile(path).then(
     (body) => {
       const ext = path.slice(path.lastIndexOf('.'));

@@ -9,8 +9,9 @@ The six tables the simulator writes into. Spec is
 
 ```bash
 npm run db:up        # postgis on localhost:55432
-npm run db:migrate   # apply 001_phase1.up.sql
+npm run db:migrate   # apply 001_phase1.up.sql, then 002_placement_survey.up.sql
 npm run db:verify    # up, assert, down, assert, up again
+npm run -s db:sql    # psql reading stdin, for piping ingest output in
 npm run db:psql      # interactive shell
 npm run db:down      # stop (add -v to drop the volume)
 ```
@@ -57,14 +58,72 @@ Two further additions that are not in doc 05 at all:
   schema migration per tuning change is friction exactly where we want none. Numbers only,
   never prose — doc 03 §Security.
 
+## Migration 002: `placement_survey` (FG-30)
+
+Where an agent's coordinate came from, and how well we know it. Spec is doc 05
+§Provenance; the rows are written by [`apps/survey/ingest.ts`](../apps/survey/README.md#placement-fg-30)
+from a file the survey page saves. `db:migrate` applies 001 and then 002.
+
+```bash
+node apps/survey/ingest.ts apps/survey/data/placement-*.json | npm run -s db:sql
+```
+
+One transaction per file: a `session`, its `fix` rows (`source = 'live'`), the `agent` if
+this is the first survey of its id, and the `placement_survey` row. A re-survey never moves
+the agent; it is stored beside it and shows up in the `placement_survey_drift` view as a
+distance from the anchor. Ingesting the same file twice fails on the survey id and changes
+nothing.
+
+There are seven deviations from doc 05's `placement_survey` sketch, each deliberate. Like
+the four above, they need writing back into doc 05:
+
+| # | Deviation | Why |
+| --- | --- | --- |
+| 1 | **`agent_id` is not the primary key** | FG-30 requires re-survey to be supported and comparable. With `agent_id` as PK, the second survey of an agent is a key conflict. Each survey has its own `id`, many per agent |
+| 2 | **The floor is 300 fixes for `gps_average`, not 8** | 8 is `sigmaFrom`'s floor for a *live* running estimate, where the `n` vs `n − 1` divisor moves σ by 7%. At 300 it moves it by 0.17%, so the stored number stops depending on that choice. See below |
+| 3 | **`fix_count` and `sigma_m` are nullable** | Doc 05 makes them not-null with `fix_count >= 8`, beside a `method` enum that includes `map_pick`, which has no fixes. As published, the sketch rejects every `map_pick` row. They are now required only when `method = 'gps_average'`, by a named constraint |
+| 4 | **The centroid is stored per survey** | Without it, two surveys of one point can be compared only by σ, never by where each one put the point |
+| 5 | **Conditions: `ended_at`, `tz`, `environment`, `sky`, `operator`, `device`** | FG-30 asks for operator, time of day and sky. Time of day needs the zone it was in, so `tz` is an IANA name and `placement_survey_drift.local_hour` derives from it |
+| 6 | **`session_id` links the raw fixes** | They live in `fix` with `source = 'live'`. As with FG-39, the fixes are the measurement and the summary columns are a cache of it |
+| 7 | **`axis_ratio`, `d90_over_sigma`, `accuracy_median_m`** | Doc 02 falsification tests 2 and 7, per placement. An anchor whose scatter is an ellipse has a σ that is not one number, which is worth knowing about that anchor specifically |
+
+`surveyed_by` has no foreign key, for the same reason as `session.account_id`: `account`
+arrives in migration 003. Until then it is one opaque uuid per browser, with the human name in
+`operator`.
+
+**Which σ is stored: the `n` divisor (doc 02's `sigmaFrom`).** The FG-30 handoff left
+this open. The reasoning:
+
+- An anchor's σ and a live σ get compared and combined downstream, so they have to come from
+  the same estimator, and the live one is `sigmaFrom`.
+- `n − 1` is only the unbiased correction for *independent* samples. Fixes at 1 Hz are
+  correlated over minutes, so the real correction is `n_eff / (n_eff − 1)` for an `n_eff`
+  nobody has measured yet. Switching divisors would swap one known bias for an unknown one.
+- At the 300-fix floor the two forms differ by 0.17%, which is below anything a re-survey
+  can resolve. Correlation is the larger bias, and duration is what controls it, which is
+  why the page still asks for ten minutes.
+- The choice is reversible without loss. `fix_count` is stored beside `sigma_m`, so the
+  `n − 1` form is exactly `sigma_m * sqrt(fix_count / (fix_count - 1))` for every row ever
+  written. That is also why it has no column of its own.
+
+The 300 should be revisited once FG-39's runs show the GPS correlation time.
+`apps/survey/test/placement.test.ts` pins the floor, the enums, the column list and this
+section's deviation count against the migration text (doc 08 Invariant C).
+
 ## Verification
 
-`db/verify.sh` is a test of the migration, not of our code. It applies up, asserts the
+`db/verify.sh` is a test of the migrations, not of our code. It applies up, asserts the
 tables and that the constraints actually *reject* bad rows, applies down, asserts nothing
 is left behind, then applies up again — because a down that cannot be followed by an up is
-not reversible, only destructive.
+not reversible, only destructive. For 002 it also pushes a synthetic placement file through
+`ingest.ts` into the real database, re-surveys the same agent, and checks that the re-survey
+neither moved the agent nor could be ingested twice.
 
-Last run 2026-11-12 against `postgis/postgis:16-3.4`: **14 assertions, all pass.**
+Last run 2026-11-12 against `postgis/postgis:16-3.4`: **14 assertions, all pass.** That
+covers 001 only. The 002 assertions were added on 2026-11-14 with Docker not running, so
+they have **not yet run against PostGIS**. They were checked against a local Postgres 15
+with PostGIS stubbed out, which exercises the DDL, the constraints, the view and the ingest
+SQL but not real geography.
 
 ## Two traps already hit, so nobody hits them twice
 
